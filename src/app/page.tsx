@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect, useMemo, useCallback } from "react";
@@ -268,9 +269,9 @@ export default function AlterCoreApp() {
         </div>
 
         {activePanel === 'voice' && (
-          <div className="pb-8 px-4 w-full max-w-3xl mx-auto flex flex-col gap-4 animate-in fade-in slide-in-from-bottom-10 duration-700">
+          <div className="pb-8 px-4 w-full max-w-3xl mx-auto flex flex-col gap-4 animate-in fade-in slide-in-from-bottom-10 duration-700 relative z-[100]">
             {/* DYNAMIC_SYNAPSE_FEED: HUD DE TRANSCRIPCIÓN EFÍMERA */}
-            <div className="flex flex-col-reverse gap-3 min-h-[120px] justify-start overflow-hidden pointer-events-none bg-transparent border-none shadow-none relative">
+            <div className="flex flex-col-reverse gap-3 min-h-[160px] justify-start overflow-visible pointer-events-none bg-transparent border-none shadow-none relative z-50">
               {ephemeralMessages.map((msg) => (
                 <div 
                   key={msg.id} 
