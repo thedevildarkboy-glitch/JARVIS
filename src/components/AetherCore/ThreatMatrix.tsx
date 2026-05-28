@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { ShieldCheck, ShieldAlert, Wifi, Globe, Zap, AlertTriangle } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -10,6 +10,18 @@ interface ThreatMatrixProps {
 
 export function ThreatMatrix({ fps }: ThreatMatrixProps) {
   const [selectedThreat, setSelectedThreat] = useState<number | null>(null);
+  const [diagnosticData, setDiagnosticData] = useState<{ id: string, timestamp: number } | null>(null);
+
+  useEffect(() => {
+    if (selectedThreat) {
+      setDiagnosticData({
+        id: Math.random().toString(16).slice(2, 10).toUpperCase(),
+        timestamp: Date.now()
+      });
+    } else {
+      setDiagnosticData(null);
+    }
+  }, [selectedThreat]);
 
   const threats = [
     {
@@ -34,6 +46,8 @@ export function ThreatMatrix({ fps }: ThreatMatrixProps) {
       action: "Limpiar Nodos"
     }
   ];
+
+  const currentThreat = threats.find(t => t.id === selectedThreat);
 
   return (
     <div className="w-full h-full flex flex-col gap-10">
@@ -67,22 +81,28 @@ export function ThreatMatrix({ fps }: ThreatMatrixProps) {
       </div>
 
       <div className="flex-1 glass-panel p-10 relative overflow-hidden">
-        {selectedThreat ? (
+        {selectedThreat && diagnosticData ? (
           <div className="h-full flex flex-col justify-between animate-in fade-in slide-in-from-bottom-4">
             <div className="space-y-6">
               <h2 className="text-2xl font-headline tracking-[0.2em] uppercase text-primary">
-                DIAGNÓSTICO // {threats.find(t => t.id === selectedThreat)?.title}
+                DIAGNÓSTICO // {currentThreat?.title}
               </h2>
               <p className="text-sm text-muted-foreground leading-relaxed max-w-2xl">
-                {threats.find(t => t.id === selectedThreat)?.desc}
+                {currentThreat?.desc}
               </p>
               <div className="p-4 bg-white/5 border border-white/10 font-code text-[10px] space-y-2">
-                <div className="flex justify-between"><span>VERIFICACIÓN_ID:</span> <span>#{Math.random().toString(16).slice(2, 10).toUpperCase()}</span></div>
-                <div className="flex justify-between"><span>ESTAMPA_TIEMPO:</span> <span>{Date.now()}</span></div>
+                <div className="flex justify-between">
+                  <span>VERIFICACIÓN_ID:</span> 
+                  <span>#{diagnosticData.id}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span>ESTAMPA_TIEMPO:</span> 
+                  <span>{diagnosticData.timestamp}</span>
+                </div>
               </div>
             </div>
             <button className="w-full py-4 bg-primary text-primary-foreground text-xs uppercase tracking-[0.4em] font-bold hover:brightness-110 transition-all">
-              EJECUTAR: {threats.find(t => t.id === selectedThreat)?.action}
+              EJECUTAR: {currentThreat?.action}
             </button>
           </div>
         ) : (

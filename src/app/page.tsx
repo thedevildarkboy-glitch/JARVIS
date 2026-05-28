@@ -25,8 +25,9 @@ export default function AetherCoreApp() {
   const [isCRTActive, setIsCRTActive] = useState(true);
   const [isSilent, setIsSilent] = useState(false);
   const [voicePitch, setVoicePitch] = useState(1);
-  const [sessionStartTime] = useState(Date.now());
-  const [fatigueLevel, setFatigueLevel] = useState(0); // minutes
+  const [sessionStartTime, setSessionStartTime] = useState<number | null>(null);
+  const [fatigueLevel, setFatigueLevel] = useState(0); 
+  const [currentTime, setCurrentTime] = useState<string>("--:--:--");
 
   const { battery, ping, fps } = useTelemetry();
 
@@ -35,13 +36,28 @@ export default function AetherCoreApp() {
     setLogs(prev => [...prev, { timestamp, message, type }].slice(-50));
   }, []);
 
+  // Sync clock and session start
+  useEffect(() => {
+    setSessionStartTime(Date.now());
+    
+    const updateTime = () => {
+      setCurrentTime(new Date().toLocaleTimeString('en-GB', { hour12: false }));
+    };
+    updateTime();
+    const clockTimer = setInterval(updateTime, 1000);
+    
+    return () => clearInterval(clockTimer);
+  }, []);
+
   // Sync fatigue counter
   useEffect(() => {
-    const timer = setInterval(() => {
+    if (!sessionStartTime) return;
+    
+    const fatigueTimer = setInterval(() => {
       const elapsed = Math.floor((Date.now() - sessionStartTime) / 60000);
       setFatigueLevel(elapsed);
     }, 60000);
-    return () => clearInterval(timer);
+    return () => clearInterval(fatigueTimer);
   }, [sessionStartTime]);
 
   const speak = (text: string) => {
@@ -83,7 +99,6 @@ export default function AetherCoreApp() {
       )}
       data-theme={theme}
     >
-      {/* Sidebar Fijo */}
       <Sidebar 
         activePanel={activePanel} 
         setActivePanel={setActivePanel} 
@@ -91,9 +106,7 @@ export default function AetherCoreApp() {
         battery={battery}
       />
 
-      {/* Main Content Area */}
       <main className="flex-1 flex flex-col relative z-10 overflow-hidden">
-        {/* Header HUD */}
         <header className="h-16 border-b border-white/5 glass-panel flex items-center justify-between px-10">
           <div className="flex items-center gap-6">
             <div className={cn(
@@ -109,12 +122,11 @@ export default function AetherCoreApp() {
             <div className="flex gap-2"><span>FPS:</span> <span className="text-secondary">{fps}</span></div>
             <div className="flex gap-2 border-l border-white/10 pl-6">
               <Clock className="size-3 text-primary inline" /> 
-              <span>{new Date().toLocaleTimeString('en-GB', { hour12: false })}</span>
+              <span>{currentTime}</span>
             </div>
           </div>
         </header>
 
-        {/* Modular Views */}
         <div className="flex-1 flex items-center justify-center p-8 relative overflow-hidden">
           <div className="w-full max-w-[1200px] h-full flex flex-col justify-center items-center">
             
@@ -155,7 +167,6 @@ export default function AetherCoreApp() {
           </div>
         </div>
 
-        {/* Input Zone */}
         <div className="h-32 px-10 pb-8">
           <div className="h-full glass-panel neon-border p-1">
             <CommandInput 
