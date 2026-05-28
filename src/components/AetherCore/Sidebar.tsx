@@ -2,7 +2,7 @@
 "use client";
 
 import React from "react";
-import { Mic, Share2, Clock, Wrench, Settings, Shield, ShieldCheck, Wifi, Zap } from "lucide-react";
+import { Mic, Share2, Clock, Wrench, Settings, Shield, ShieldCheck, Wifi, Zap, AlertCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { PanelType, N8nStatus, OrbState } from "@/app/page";
 
@@ -56,7 +56,6 @@ export function Sidebar({
       <div className="p-10 pb-6">
         <div className="flex items-center gap-3 mb-1 group cursor-pointer">
           <div className="size-6 relative flex items-center justify-center">
-            {/* MINI ORBE LOGO REPLICADO */}
             <div className={cn(
               "absolute inset-0 rounded-full blur-[4px] transition-colors duration-500",
               state === 'listening' ? "bg-red-500/20" : "bg-primary/10"
@@ -107,6 +106,20 @@ export function Sidebar({
       <div className="p-6 space-y-3">
         <div className="px-10 mb-2 text-[8px] uppercase tracking-[0.5em] text-muted-foreground/20 font-headline">Biometría_Activa</div>
         
+        {/* BOTÓN DE INCIDENCIAS CRÍTICAS */}
+        {errorCount > 0 && (
+          <button 
+            onClick={onIssuesClick}
+            className="w-full flex items-center justify-center gap-3 bg-red-500/10 border border-red-500/30 text-red-500 p-4 rounded-sm transition-all hover:bg-red-500/20 group animate-pulse"
+          >
+            <AlertCircle className="size-4" />
+            <div className="text-left">
+              <div className="text-[9px] font-bold uppercase tracking-widest">{errorCount} INCIDENCIAS</div>
+              <div className="text-[6px] opacity-60 uppercase tracking-tighter">Acción Requerida</div>
+            </div>
+          </button>
+        )}
+
         <div className="glass-panel p-4 border border-white/5 space-y-1">
           <div className="text-[7px] text-muted-foreground/60 uppercase tracking-widest">Tiempo_Sesión</div>
           <div className="text-[11px] font-code text-primary tracking-widest">{sessionTime}</div>
@@ -138,28 +151,19 @@ export function Sidebar({
           )} />
         </div>
 
-        <div className="pt-4 flex items-center justify-between gap-2">
-          {errorCount > 0 && (
-            <button 
-              onClick={onIssuesClick}
-              className="flex-1 flex items-center justify-center gap-2 bg-red-500/20 text-red-500 px-3 py-1.5 rounded-sm text-[8px] font-bold uppercase tracking-widest border border-red-500/30 transition-all hover:bg-red-500/30"
-            >
-              <span className="size-1.5 bg-red-500 rounded-full animate-pulse" />
-              {errorCount} INCIDENCIAS
-            </button>
-          )}
-          
+        <div className="pt-4 flex items-center justify-end gap-2">
           <button
             onClick={onVpnToggle}
             className={cn(
-              "size-8 flex items-center justify-center rounded-sm border transition-all duration-500",
+              "size-10 flex items-center justify-center rounded-sm border transition-all duration-500 w-full",
               isVpnActive 
                 ? "bg-secondary/10 border-secondary text-secondary shadow-[0_0_10px_hsla(var(--secondary),0.3)]" 
                 : "bg-white/5 border-white/10 text-muted-foreground hover:bg-white/10"
             )}
             title={isVpnActive ? "VPN_ACTIVA" : "VPN_INACTIVA"}
           >
-            {isVpnActive ? <ShieldCheck className="size-4" /> : <Shield className="size-4" />}
+            {isVpnActive ? <ShieldCheck className="size-4 mr-2" /> : <Shield className="size-4 mr-2" />}
+            <span className="text-[8px] uppercase tracking-widest font-bold">{isVpnActive ? 'VPN_ON' : 'VPN_OFF'}</span>
           </button>
         </div>
       </div>
