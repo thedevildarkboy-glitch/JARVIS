@@ -53,10 +53,15 @@ export function OrbitalHUD({ state, isParticlesDisabled }: OrbitalHUDProps) {
       <div className={cn(
         "relative w-[500px] h-[500px] flex items-center justify-center transition-all duration-1000 ease-in-out",
         state === 'listening' ? "scale-110" : "scale-100",
-        state === 'processing' && "rotate-90"
+        state === 'processing' && "rotate-90",
+        state === 'listening' && "animate-listening-vibration"
       )}>
         {/* AURA EXTERIOR */}
-        <div className="absolute w-[450px] h-[450px] rounded-full bg-primary/5 blur-[120px] animate-pulse" />
+        <div className={cn(
+          "absolute w-[450px] h-[450px] rounded-full blur-[120px] transition-all duration-700",
+          state === 'listening' ? "bg-red-500/20 scale-125" : "bg-primary/5 scale-100",
+          "animate-pulse"
+        )} />
         
         {/* NUBE DE PARTÍCULAS */}
         <div className={cn(
@@ -68,7 +73,7 @@ export function OrbitalHUD({ state, isParticlesDisabled }: OrbitalHUDProps) {
               key={p.id}
               className={cn(
                 "absolute rounded-full transition-colors duration-500",
-                state === 'listening' ? "bg-red-500 shadow-[0_0_5px_red]" : "bg-primary"
+                state === 'listening' ? "bg-red-500 shadow-[0_0_8px_red]" : "bg-primary"
               )}
               style={{
                 width: `${p.size}px`,
@@ -77,7 +82,7 @@ export function OrbitalHUD({ state, isParticlesDisabled }: OrbitalHUDProps) {
                 top: `calc(50% + ${p.y}px)`,
                 opacity: p.opacity,
                 animationName: `float-${p.id % 2 === 0 ? 'cw' : 'ccw'}`,
-                animationDuration: `${state === 'processing' ? p.duration / 5 : p.duration}s`,
+                animationDuration: `${state === 'processing' ? p.duration / 5 : state === 'listening' ? p.duration / 2 : p.duration}s`,
                 animationTimingFunction: 'linear',
                 animationIterationCount: 'infinite',
                 animationDelay: `${p.delay}s`,
@@ -92,27 +97,28 @@ export function OrbitalHUD({ state, isParticlesDisabled }: OrbitalHUDProps) {
           <div className={cn(
             "absolute w-64 h-64 border border-primary/20 transition-all duration-1000 ease-in-out",
             state === 'processing' ? "rounded-[20%] border-primary/40 rotate-[135deg]" : "rounded-full rotate-0",
-            "animate-[spin_20s_linear_infinite]"
+            state === 'listening' ? "border-red-500/40 animate-listening-pulse" : "animate-[spin_20s_linear_infinite]"
           )} />
 
           {/* ANILLO INTERMEDIO */}
           <div className={cn(
             "absolute w-56 h-56 border-2 border-primary/30 transition-all duration-1000 ease-in-out",
             state === 'processing' ? "rounded-[15%] border-primary/50 -rotate-[45deg]" : "rounded-full rotate-0",
-            "animate-[spin_15s_linear_infinite_reverse]"
+            state === 'listening' ? "border-red-500/60 animate-listening-pulse-reverse" : "animate-[spin_15s_linear_infinite_reverse]"
           )} />
 
           {/* ANILLO DE SINGULARIDAD */}
           <div className={cn(
             "relative w-48 h-48 border-[3px] shadow-[0_0_30px_hsla(var(--primary),0.6),inset_0_0_20px_hsla(var(--primary),0.3)] transition-all duration-700 ease-in-out",
             state === 'processing' ? "rounded-2xl rotate-45 border-primary" : "rounded-full rotate-0 border-primary/60",
-            state === 'listening' && "border-red-500 shadow-[0_0_50px_red,inset_0_0_30px_red]"
+            state === 'listening' && "border-red-500 shadow-[0_0_50px_red,inset_0_0_30px_red] animate-listening-ring-pulse"
           )} />
           
           {/* CORAZÓN DEL NÚCLEO CON VISUALIZADOR */}
           <div className={cn(
             "absolute bg-[#050308] shadow-[inset_0_0_40px_black] transition-all duration-700 ease-in-out flex items-center justify-center overflow-hidden",
-            state === 'processing' ? "w-44 h-44 rounded-xl border border-white/5" : "w-44 h-44 rounded-full"
+            state === 'processing' ? "w-44 h-44 rounded-xl border border-white/5" : "w-44 h-44 rounded-full",
+            state === 'listening' && "border-red-500/20"
           )}>
              {/* VISUALIZADOR DE ONDAS NEURALES */}
              <div className="flex items-center gap-1 h-20 opacity-50">
@@ -126,7 +132,7 @@ export function OrbitalHUD({ state, isParticlesDisabled }: OrbitalHUDProps) {
                     style={{
                       height: state === 'idle' ? '15%' : `${25 + Math.random() * 75}%`,
                       animationName: state !== 'idle' ? 'wave' : 'none',
-                      animationDuration: '0.4s',
+                      animationDuration: state === 'listening' ? '0.2s' : '0.4s',
                       animationTimingFunction: 'ease-in-out',
                       animationIterationCount: 'infinite',
                       animationDirection: 'alternate',
@@ -176,6 +182,40 @@ export function OrbitalHUD({ state, isParticlesDisabled }: OrbitalHUDProps) {
         @keyframes wave {
           from { height: 15%; opacity: 0.3; }
           to { height: 100%; opacity: 1; }
+        }
+        @keyframes listening-vibration {
+          0% { transform: scale(1.1) translate(0, 0); }
+          25% { transform: scale(1.11) translate(1px, -1px); }
+          50% { transform: scale(1.1) translate(-1px, 1px); }
+          75% { transform: scale(1.11) translate(1px, 1px); }
+          100% { transform: scale(1.1) translate(0, 0); }
+        }
+        @keyframes listening-pulse {
+          0% { transform: scale(1) rotate(0deg); opacity: 0.2; }
+          50% { transform: scale(1.1) rotate(180deg); opacity: 0.6; }
+          100% { transform: scale(1) rotate(360deg); opacity: 0.2; }
+        }
+        @keyframes listening-pulse-reverse {
+          0% { transform: scale(1) rotate(360deg); opacity: 0.3; }
+          50% { transform: scale(1.15) rotate(180deg); opacity: 0.7; }
+          100% { transform: scale(1) rotate(0deg); opacity: 0.3; }
+        }
+        @keyframes listening-ring-pulse {
+          0% { box-shadow: 0 0 30px red, inset 0 0 20px red; }
+          50% { box-shadow: 0 0 60px red, inset 0 0 40px red; border-width: 5px; }
+          100% { box-shadow: 0 0 30px red, inset 0 0 20px red; }
+        }
+        .animate-listening-vibration {
+          animation: listening-vibration 0.1s infinite;
+        }
+        .animate-listening-pulse {
+          animation: listening-pulse 2s infinite linear;
+        }
+        .animate-listening-pulse-reverse {
+          animation: listening-pulse-reverse 1.5s infinite linear;
+        }
+        .animate-listening-ring-pulse {
+          animation: listening-ring-pulse 0.5s infinite ease-in-out;
         }
       `}</style>
     </div>
