@@ -96,9 +96,13 @@ export default function AlterCoreApp() {
     }
   };
 
+  const handleSilence = () => {
+    speak("No se ha escuchado nada. El núcleo vuelve a estado de reposo.");
+    setOrbState("idle");
+  };
+
   const handleIssuesClick = () => {
     setActivePanel('logs');
-    // En una implementación real, aquí se pasaría un prop de filtro a SystemLogs
   };
 
   if (!mounted) return <div className="h-screen w-full bg-[#050308]" />;
@@ -202,6 +206,7 @@ export default function AlterCoreApp() {
               isProcessing={orbState === 'processing'}
               onListeningStart={() => setOrbState('listening')}
               onListeningEnd={() => setOrbState('idle')}
+              onSilence={handleSilence}
             />
           </div>
         )}

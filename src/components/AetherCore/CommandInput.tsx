@@ -9,13 +9,21 @@ interface CommandInputProps {
   isProcessing: boolean;
   onListeningStart: () => void;
   onListeningEnd: () => void;
+  onSilence?: () => void;
 }
 
-export function CommandInput({ onCommand, isProcessing, onListeningStart, onListeningEnd }: CommandInputProps) {
+export function CommandInput({ 
+  onCommand, 
+  isProcessing, 
+  onListeningStart, 
+  onListeningEnd,
+  onSilence 
+}: CommandInputProps) {
   const [value, setValue] = useState("");
   const [isListening, setIsListening] = useState(false);
   const recognitionRef = useRef<any>(null);
   const silenceTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const hasCapturedSpeech = useRef(false);
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -28,11 +36,13 @@ export function CommandInput({ onCommand, isProcessing, onListeningStart, onList
 
         recognitionRef.current.onstart = () => {
           setIsListening(true);
+          hasCapturedSpeech.current = false;
           onListeningStart();
           resetSilenceTimer();
         };
 
         recognitionRef.current.onresult = (event: any) => {
+          hasCapturedSpeech.current = true;
           resetSilenceTimer();
           let interimTranscript = '';
           for (let i = event.resultIndex; i < event.results.length; ++i) {
@@ -49,12 +59,16 @@ export function CommandInput({ onCommand, isProcessing, onListeningStart, onList
         };
 
         recognitionRef.current.onend = () => {
+          if (!hasCapturedSpeech.current && isListening) {
+            onSilence?.();
+          }
           setIsListening(false);
           onListeningEnd();
           if (silenceTimerRef.current) clearTimeout(silenceTimerRef.current);
         };
 
-        recognitionRef.current.onerror = () => {
+        recognitionRef.current.onerror = (event: any) => {
+          console.error("Speech Recognition Error:", event.error);
           stopListening();
         };
       }
@@ -62,7 +76,7 @@ export function CommandInput({ onCommand, isProcessing, onListeningStart, onList
     return () => {
       if (silenceTimerRef.current) clearTimeout(silenceTimerRef.current);
     };
-  }, [onCommand, onListeningStart, onListeningEnd]);
+  }, [onCommand, onListeningStart, onListeningEnd, onSilence, isListening]);
 
   const resetSilenceTimer = () => {
     if (silenceTimerRef.current) clearTimeout(silenceTimerRef.current);
@@ -87,6 +101,18 @@ export function CommandInput({ onCommand, isProcessing, onListeningStart, onList
     }
   };
 
+  const handleMicToggle = () => {
+    if (isListening) {
+      stopListening();
+    } else {
+      try {
+        recognitionRef.current?.start();
+      } catch (e) {
+        console.error("Mic start failed:", e);
+      }
+    }
+  };
+
   return (
     <div className="w-full glass-panel border-primary/20 bg-black/60 rounded-2xl shadow-2xl p-4 transition-all hover:border-primary/40 group overflow-hidden relative">
       <div className="absolute top-0 left-0 w-full h-[1px] bg-gradient-to-r from-transparent via-primary/40 to-transparent" />
@@ -99,7 +125,7 @@ export function CommandInput({ onCommand, isProcessing, onListeningStart, onList
       <form onSubmit={handleSubmit} className="flex items-center gap-4 px-2">
         <button
           type="button"
-          onClick={() => isListening ? stopListening() : recognitionRef.current?.start()}
+          onClick={handleMicToggle}
           className={cn(
             "p-3 rounded-xl transition-all relative overflow-hidden",
             isListening ? "bg-red-500/20 text-red-500 shadow-[0_0_15px_rgba(239,68,68,0.4)]" : "bg-primary/10 text-primary hover:bg-primary/20"
