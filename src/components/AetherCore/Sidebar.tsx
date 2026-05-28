@@ -48,20 +48,39 @@ export function Sidebar({
     <aside className="w-[280px] h-full flex flex-col shrink-0 z-20 bg-black/20 border-r border-white/5">
       <div className="p-10 pb-6">
         <div className="flex items-center gap-3 mb-1 group cursor-pointer">
-          <div className={cn(
-            "size-5 rounded-sm transition-all duration-500 relative flex items-center justify-center",
-            state === 'idle' ? "bg-primary" : state === 'listening' ? "bg-red-500 scale-110" : "bg-primary scale-105 animate-pulse",
-            "shadow-[0_0_15px_hsla(var(--primary),0.5)]"
-          )}>
+          {/* MINI ORBE DINÁMICO LOGO */}
+          <div className="size-6 relative flex items-center justify-center">
+            {/* Aura de fondo */}
             <div className={cn(
-              "absolute inset-0 bg-white/20 animate-ping rounded-sm",
-              state === 'idle' && "hidden"
+              "absolute inset-0 rounded-full blur-[4px] transition-colors duration-500",
+              state === 'listening' ? "bg-red-500/20" : "bg-primary/10"
             )} />
-            <Zap className="size-3 text-black fill-black" />
+            
+            {/* Anillo Exterior */}
+            <div className={cn(
+              "absolute inset-0 border border-primary/30 transition-all duration-700 ease-in-out animate-[spin_4s_linear_infinite]",
+              state === 'listening' && "border-red-500",
+              state === 'processing' ? "rounded-sm rotate-45" : "rounded-full"
+            )} />
+
+            {/* Anillo Interior */}
+            <div className={cn(
+              "absolute inset-1 border border-primary/50 transition-all duration-700 ease-in-out animate-[spin_3s_linear_infinite_reverse]",
+              state === 'listening' && "border-red-500",
+              state === 'processing' ? "rounded-sm -rotate-45 scale-90" : "rounded-full"
+            )} />
+
+            {/* Punto Central de Singularidad */}
+            <div className={cn(
+              "size-1.5 rounded-full bg-white transition-all duration-300 animate-pulse",
+              state === 'listening' ? "bg-red-100 shadow-[0_0_10px_red]" : "bg-white shadow-[0_0_8px_hsla(var(--primary),0.8)]",
+              state === 'processing' && "scale-125"
+            )} />
           </div>
+
           <h1 className="font-headline font-bold text-2xl tracking-tighter group-hover:text-primary transition-colors">ALTERCORE</h1>
         </div>
-        <div className="text-[8px] text-muted-foreground/40 tracking-[0.3em] uppercase ml-8 flex items-center gap-2">
+        <div className="text-[8px] text-muted-foreground/40 tracking-[0.3em] uppercase ml-9 flex items-center gap-2">
           <span>V6.5.0</span>
           <span className="size-1 rounded-full bg-primary/30" />
           <span className={cn(
