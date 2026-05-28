@@ -1,20 +1,117 @@
 "use client";
 
-import React, { useEffect, useState, useMemo } from "react";
+import React, { useEffect, useState, useMemo, useRef } from "react";
 import { cn } from "@/lib/utils";
 import { OrbState } from "@/app/page";
 
 interface OrbitalHUDProps {
   state: OrbState;
   isParticlesDisabled?: boolean;
+  audioElement: HTMLAudioElement | null;
+  themeColor?: string;
 }
 
-export function OrbitalHUD({ state, isParticlesDisabled }: OrbitalHUDProps) {
+export function OrbitalHUD({ state, isParticlesDisabled, audioElement, themeColor = 'rgba(168, 85, 247, 0.85)' }: OrbitalHUDProps) {
   const [mounted, setMounted] = useState(false);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const animationRef = useRef<number | null>(null);
+  const audioContextRef = useRef<AudioContext | null>(null);
+  const analyserRef = useRef<AnalyserNode | null>(null);
+  const sourceRef = useRef<MediaElementAudioSourceNode | null>(null);
 
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  // Lógica del Visualizador de Audio Integrado
+  useEffect(() => {
+    if (!audioElement || !canvasRef.current || !mounted) return;
+
+    if (!audioContextRef.current) {
+      const AudioContextClass = (window as any).AudioContext || (window as any).webkitAudioContext;
+      audioContextRef.current = new AudioContextClass();
+      analyserRef.current = audioContextRef.current.createAnalyser();
+      analyserRef.current.fftSize = 256;
+      
+      try {
+        sourceRef.current = audioContextRef.current.createMediaElementSource(audioElement);
+        sourceRef.current.connect(analyserRef.current);
+        analyserRef.current.connect(audioContextRef.current.destination);
+      } catch (e) {
+        console.warn("Audio source connection handling...");
+      }
+    }
+
+    const canvas = canvasRef.current;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const analyser = analyserRef.current!;
+    const bufferLength = analyser.frequencyBinCount;
+    const dataArray = new Uint8Array(bufferLength);
+
+    const dibujarOndaNeural = () => {
+      animationRef.current = requestAnimationFrame(dibujarOndaNeural);
+      analyser.getByteFrequencyData(dataArray);
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const centerX = canvas.width / 2;
+      const centerY = canvas.height / 2;
+      
+      let sumaFrecuencias = 0;
+      for (let i = 0; i < bufferLength; i++) {
+        sumaFrecuencias += dataArray[i];
+      }
+      const volumenPromedio = sumaFrecuencias / bufferLength;
+      
+      const isSpeaking = state === 'processing' || volumenPromedio > 5;
+      const radioBase = isSpeaking ? 30 + (volumenPromedio * 0.25) : 25;
+
+      // Resplandor central
+      const gradient = ctx.createRadialGradient(centerX, centerY, 0, centerX, centerY, radioBase * 1.5);
+      gradient.addColorStop(0, themeColor.replace('0.85', '0.15'));
+      gradient.addColorStop(1, 'transparent');
+      ctx.fillStyle = gradient;
+      ctx.beginPath();
+      ctx.arc(centerX, centerY, radioBase * 1.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Ondas de frecuencia reales
+      ctx.beginPath();
+      for (let i = 0; i < bufferLength; i++) {
+        const valorFrecuencia = dataArray[i];
+        const angulo = (i / bufferLength) * Math.PI * 2;
+        
+        const desplazamiento = isSpeaking ? (valorFrecuencia / 255) * 40 : 2;
+        const x = centerX + Math.cos(angulo) * (radioBase + desplazamiento);
+        const y = centerY + Math.sin(angulo) * (radioBase + desplazamiento);
+
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+
+      ctx.strokeStyle = themeColor;
+      ctx.lineWidth = 2.5;
+      ctx.shadowBlur = isSpeaking ? 15 : 5;
+      ctx.shadowColor = themeColor;
+      ctx.stroke();
+
+      // Núcleo táctico
+      ctx.shadowBlur = 0;
+      ctx.beginPath();
+      ctx.arc(centerX, centerY, radioBase * 0.7, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
+      ctx.fill();
+    };
+
+    dibujarOndaNeural();
+
+    return () => {
+      if (animationRef.current) cancelAnimationFrame(animationRef.current);
+    };
+  }, [audioElement, state, themeColor, mounted]);
 
   const particles = useMemo(() => {
     if (!mounted) return [];
@@ -114,36 +211,22 @@ export function OrbitalHUD({ state, isParticlesDisabled }: OrbitalHUDProps) {
             state === 'listening' && "border-red-500 shadow-[0_0_50px_red,inset_0_0_30px_red] animate-listening-ring-pulse"
           )} />
           
-          {/* CORAZÓN DEL NÚCLEO CON VISUALIZADOR */}
+          {/* CORAZÓN DEL NÚCLEO CON VISUALIZADOR DE VOZ REAL */}
           <div className={cn(
             "absolute bg-[#050308] shadow-[inset_0_0_40px_black] transition-all duration-700 ease-in-out flex items-center justify-center overflow-hidden",
             state === 'processing' ? "w-44 h-44 rounded-xl border border-white/5" : "w-44 h-44 rounded-full",
             state === 'listening' && "border-red-500/20"
           )}>
-             {/* VISUALIZADOR DE ONDAS NEURALES */}
-             <div className="flex items-center gap-1 h-20 opacity-50">
-                {[...Array(12)].map((_, i) => (
-                  <div 
-                    key={i}
-                    className={cn(
-                      "w-1 rounded-full transition-all duration-500",
-                      state === 'listening' ? "bg-red-500" : "bg-primary"
-                    )}
-                    style={{
-                      height: state === 'idle' ? '15%' : `${25 + Math.random() * 75}%`,
-                      animationName: state !== 'idle' ? 'wave' : 'none',
-                      animationDuration: state === 'listening' ? '0.2s' : '0.4s',
-                      animationTimingFunction: 'ease-in-out',
-                      animationIterationCount: 'infinite',
-                      animationDirection: 'alternate',
-                      animationDelay: `${i * 0.05}s`
-                    }}
-                  />
-                ))}
-             </div>
+             {/* CANVAS DE ONDAS NEURALES REALES */}
+             <canvas 
+                ref={canvasRef} 
+                width={160} 
+                height={160} 
+                className="w-full h-full opacity-80"
+             />
 
              {/* EFECTO DE MATRIZ EN PROCESAMIENTO */}
-             {state === 'processing' && (
+             {state === 'processing' && !audioElement && (
                <div className="absolute inset-0 opacity-20 grid grid-cols-8 grid-rows-8">
                  {[...Array(64)].map((_, i) => (
                    <div key={i} className="border-[0.5px] border-primary/20 animate-pulse" style={{ animationDelay: `${i * 0.05}s` }} />
@@ -178,10 +261,6 @@ export function OrbitalHUD({ state, isParticlesDisabled }: OrbitalHUDProps) {
         @keyframes float-ccw {
           from { transform: rotate(360deg) translate(-25px) rotate(-360deg); }
           to { transform: rotate(0deg) translate(-25px) rotate(0deg); }
-        }
-        @keyframes wave {
-          from { height: 15%; opacity: 0.3; }
-          to { height: 100%; opacity: 1; }
         }
         @keyframes listening-vibration {
           0% { transform: scale(1.1) translate(0, 0); }

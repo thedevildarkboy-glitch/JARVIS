@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
@@ -11,7 +10,6 @@ import { ThreatMatrix } from "@/components/AetherCore/ThreatMatrix";
 import { SystemLogs } from "@/components/AetherCore/SystemLogs";
 import { CommandInput } from "@/components/AetherCore/CommandInput";
 import { DynamicWindowManager } from "@/components/AetherCore/DynamicWindowManager";
-import { VoiceVisualizerCore } from "@/components/AetherCore/VoiceVisualizerCore";
 import { aiCommandInterpretation } from "@/ai/flows/ai-command-interpretation";
 import { useTelemetry } from "@/hooks/use-telemetry";
 import { cn } from "@/lib/utils";
@@ -246,11 +244,13 @@ export default function AlterCoreApp() {
       return;
     }
 
-    // Aquí iría el flujo de audio de Piper cuando MODO_LOCAL sea true
-    // Por ahora, usamos SpeechSynthesis y simulamos el Visualizer con una señal de audio muda si fuera necesario
-    // Para que el visualizador sea real, necesitamos un objeto Audio real.
-
     try {
+      // Usamos un objeto Audio dummy para disparar el visualizador si es necesario,
+      // pero por ahora el visualizador se conecta al voiceAudio.
+      // SpeechSynthesis no expone un stream de audio directo fácilmente para WebAudio,
+      // por lo que el visualizador en modo SpeechSynthesis usará una simulación
+      // o esperará al flujo real de Piper (base64/WAV).
+      
       const utterance = new SpeechSynthesisUtterance(text);
       utterance.pitch = voicePitch;
       utterance.lang = 'es-ES';
@@ -465,7 +465,12 @@ export default function AlterCoreApp() {
             (activePanel !== 'voice' || isTheaterMode) && "opacity-0 scale-95 pointer-events-none absolute inset-0",
             activePanel === 'voice' && !isTheaterMode && "opacity-100 scale-100 relative"
           )}>
-            <OrbitalHUD state={orbState} isParticlesDisabled={isParticlesDisabled} />
+            <OrbitalHUD 
+              state={orbState} 
+              isParticlesDisabled={isParticlesDisabled} 
+              audioElement={voiceAudio}
+              themeColor={theme === 'matrix' ? 'rgba(0, 255, 0, 0.85)' : undefined}
+            />
           </div>
 
           <div className={cn(
@@ -513,13 +518,6 @@ export default function AlterCoreApp() {
 
         {activePanel === 'voice' && !isTheaterMode && (
           <div className="pb-12 px-4 w-full max-w-3xl mx-auto flex flex-col items-center gap-4 animate-in fade-in slide-in-from-bottom-10 duration-700 relative z-[120]">
-            <div className="mb-4">
-              <VoiceVisualizerCore 
-                audioElement={voiceAudio} 
-                isActive={orbState === 'processing'} 
-                themeColor={theme === 'matrix' ? 'rgba(0, 255, 0, 0.85)' : undefined}
-              />
-            </div>
             <CommandInput 
               onCommand={handleCommand} 
               isProcessing={orbState === 'processing'}
