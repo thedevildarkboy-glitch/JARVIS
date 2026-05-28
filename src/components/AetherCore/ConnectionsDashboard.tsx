@@ -75,7 +75,7 @@ const ConnectionCard = ({ id, title, icon: Icon, color, isConnected, onConnect, 
             "size-8 rounded-lg border transition-all duration-300",
             isConnected 
               ? "bg-red-500/10 border-red-500/30 text-red-500 hover:bg-red-500 hover:text-white" 
-              : "bg-primary/20 border-primary/30 text-primary hover:bg-primary/40 animate-pulse"
+              : "bg-primary/20 border-primary/30 text-primary hover:bg-primary/40"
           )}
         >
           {isConnected ? <Trash2 className="size-3.5" /> : <Link className="size-3.5" />}
@@ -108,7 +108,7 @@ const ConnectionCard = ({ id, title, icon: Icon, color, isConnected, onConnect, 
   );
 };
 
-export function ConnectionsDashboard({ onLogAdd }: { onLogAdd: (m: string, t: string) => void }) {
+export function ConnectionsDashboard({ onLogAdd, onN8nStatusUpdate }: { onLogAdd: (m: string, t: string) => void, onN8nStatusUpdate?: (s: any) => void }) {
   const { toast } = useToast();
   const [authService, setAuthService] = useState<string | null>(null);
   const [isAuthProcessing, setIsAuthProcessing] = useState(false);
@@ -222,6 +222,7 @@ export function ConnectionsDashboard({ onLogAdd }: { onLogAdd: (m: string, t: st
       if (res.ok) {
         saveConnection('n8n', true);
         onLogAdd(`INFRAESTRUCTURA n8n VALIDADA`, "success");
+        onN8nStatusUpdate?.('connected');
         toast({ title: "HANDSHAKE_COMPLETO", description: "Conexión establecida con éxito." });
         setAuthService(null);
       } else {
