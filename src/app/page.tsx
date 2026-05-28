@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
@@ -24,11 +23,7 @@ export default function AlterCoreApp() {
   const { toast } = useToast();
   const [activePanel, setActivePanel] = useState<PanelType>('voice');
   const [orbState, setOrbState] = useState<OrbState>("idle");
-  const [logs, setLogs] = useState<any[]>([
-    { timestamp: new Date().toLocaleTimeString('en-GB', { hour12: false }), message: "NÚCLEO NEURAL INICIADO CORRECTAMENTE", type: "success" },
-    { timestamp: new Date().toLocaleTimeString('en-GB', { hour12: false }), message: "ADVERTENCIA: LATENCIA DETECTADA EN NODO N8N", type: "warn" },
-    { timestamp: new Date().toLocaleTimeString('en-GB', { hour12: false }), message: "FALLA EN PROTOCOLO DE ENCRIPTACIÓN SECUNDARIO", type: "error" },
-  ]);
+  const [logs, setLogs] = useState<any[]>([]);
   const [theme, setTheme] = useState("default");
   
   const [isGlitchActive, setIsGlitchActive] = useState(false);
@@ -67,6 +62,9 @@ export default function AlterCoreApp() {
     if (savedTheme) setTheme(savedTheme);
     const savedN8n = localStorage.getItem('altercore_n8n_url');
     if (savedN8n) setN8nUrl(savedN8n);
+    
+    addLog("NÚCLEO NEURAL INICIADO CORRECTAMENTE", "success");
+    addLog("ADVERTENCIA: LATENCIA DETECTADA EN NODO N8N", "warn");
   }, []);
 
   useEffect(() => {
@@ -206,7 +204,6 @@ export default function AlterCoreApp() {
           )}>
             <CoreConfig 
               theme={theme} setTheme={(t) => { setTheme(t); localStorage.setItem('altercore_theme', t); }} 
-              isGlitchActive={isGlitchActive} setIsGlitchActive={setIsGlitchActive}
               isCRTActive={isCRTActive} setIsCRTActive={setIsCRTActive}
               isSilent={isSilent} setIsSilent={setIsSilent}
               voicePitch={voicePitch} setVoicePitch={setVoicePitch}
