@@ -1,7 +1,7 @@
 
 "use client";
 
-import React, { useState, useEffect, useMemo, useCallback } from "react";
+import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { Zap } from "lucide-react";
 import { OrbitalHUD } from "@/components/AetherCore/OrbitalHUD";
 import { Sidebar } from "@/components/AetherCore/Sidebar";
@@ -11,6 +11,7 @@ import { ThreatMatrix } from "@/components/AetherCore/ThreatMatrix";
 import { SystemLogs } from "@/components/AetherCore/SystemLogs";
 import { CommandInput } from "@/components/AetherCore/CommandInput";
 import { DynamicWindowManager } from "@/components/AetherCore/DynamicWindowManager";
+import { VoiceVisualizerCore } from "@/components/AetherCore/VoiceVisualizerCore";
 import { aiCommandInterpretation } from "@/ai/flows/ai-command-interpretation";
 import { useTelemetry } from "@/hooks/use-telemetry";
 import { cn } from "@/lib/utils";
@@ -162,6 +163,7 @@ export default function AlterCoreApp() {
   const [sessionTime, setSessionTime] = useState("00h : 00m : 00s");
 
   const [ephemeralMessages, setEphemeralMessages] = useState<EphemeralMessage[]>([]);
+  const [voiceAudio, setVoiceAudio] = useState<HTMLAudioElement | null>(null);
   
   const [spawnedWindows, setSpawnedWindows] = useState<SpawnedWindows>({
     tasks: { active: false, isMaximized: false, opacity: 60 },
@@ -244,6 +246,10 @@ export default function AlterCoreApp() {
       return;
     }
 
+    // Aquí iría el flujo de audio de Piper cuando MODO_LOCAL sea true
+    // Por ahora, usamos SpeechSynthesis y simulamos el Visualizer con una señal de audio muda si fuera necesario
+    // Para que el visualizador sea real, necesitamos un objeto Audio real.
+
     try {
       const utterance = new SpeechSynthesisUtterance(text);
       utterance.pitch = voicePitch;
@@ -304,7 +310,6 @@ export default function AlterCoreApp() {
         return;
 
       case 'SPOTIFY_PLAY':
-        // Aquí se conectaría con la API de n8n para buscar el ID en el futuro
         const spotPlayUrl = `https://open.spotify.com/embed/search/${encodeURIComponent(verificado.parametroExtraido)}?utm_source=generator&theme=0`;
         setSpawnedWindows(p => ({...p, spotify: { ...p.spotify, active: true, url: spotPlayUrl }}));
         setOrbState("idle");
@@ -507,7 +512,14 @@ export default function AlterCoreApp() {
         </div>
 
         {activePanel === 'voice' && !isTheaterMode && (
-          <div className="pb-12 px-4 w-full max-w-3xl mx-auto flex flex-col gap-4 animate-in fade-in slide-in-from-bottom-10 duration-700 relative z-[120]">
+          <div className="pb-12 px-4 w-full max-w-3xl mx-auto flex flex-col items-center gap-4 animate-in fade-in slide-in-from-bottom-10 duration-700 relative z-[120]">
+            <div className="mb-4">
+              <VoiceVisualizerCore 
+                audioElement={voiceAudio} 
+                isActive={orbState === 'processing'} 
+                themeColor={theme === 'matrix' ? 'rgba(0, 255, 0, 0.85)' : undefined}
+              />
+            </div>
             <CommandInput 
               onCommand={handleCommand} 
               isProcessing={orbState === 'processing'}
