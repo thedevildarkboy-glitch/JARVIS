@@ -4,9 +4,9 @@
 import React, { useState, useEffect } from "react";
 import { 
   Mail, Calendar as CalendarIcon, Music, Send, Workflow, Youtube, 
-  ExternalLink, Play, Pause, SkipForward, SkipBack, 
-  RefreshCcw, Maximize2, Link, ShieldCheck, LogIn, Loader2, Key,
-  Plus, Power, Volume2, VolumeX, Trash2, Wifi, Globe, Lock
+  Play, SkipForward, SkipBack, 
+  RefreshCcw, Link, ShieldCheck, Loader2,
+  Trash2, Lock
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
@@ -20,10 +20,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
-/**
- * CONFIGURACIÓN DE ENDPOINTS REALES
- * Se recomienda configurar estas variables en el entorno de producción.
- */
 const AUTH_CONFIG = {
   GOOGLE_CLIENT_ID: process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || "REEMPLAZAR_CON_CLIENT_ID_REAL",
   SPOTIFY_CLIENT_ID: process.env.NEXT_PUBLIC_SPOTIFY_CLIENT_ID || "REEMPLAZAR_CON_CLIENT_ID_REAL",
@@ -50,12 +46,12 @@ const ConnectionCard = ({ id, title, icon: Icon, color, isConnected, onConnect, 
     )}>
       {/* INDICADOR LED PERIMETRAL */}
       <div className={cn(
-        "absolute inset-x-0 top-0 h-[2px] transition-all duration-500",
+        "absolute inset-x-0 top-0 h-[2px] transition-all duration-500 z-20",
         isConnected ? "bg-secondary shadow-[0_0_15px_hsla(190,100%,50%,0.8)]" : "bg-red-500/20"
       )} />
 
       {/* HEADER */}
-      <div className="flex justify-between items-center border-b border-white/5 p-5 shrink-0 bg-black/30">
+      <div className="flex justify-between items-center border-b border-white/5 p-5 shrink-0 bg-black/30 z-10">
         <div className="flex flex-col gap-1">
           <h3 className={cn("text-[10px] font-headline tracking-[0.4em] uppercase flex items-center gap-2", isConnected ? `text-${color}` : "text-muted-foreground/60")}>
             <Icon className="size-4 shrink-0" /> {title}
@@ -86,7 +82,7 @@ const ConnectionCard = ({ id, title, icon: Icon, color, isConnected, onConnect, 
       <div className="flex-1 overflow-hidden relative">
         <div className={cn(
           "h-full w-full transition-all duration-700",
-          !isConnected && "blur-[6px] brightness-[0.4] pointer-events-none grayscale"
+          !isConnected && "blur-[10px] brightness-[0.4] pointer-events-none grayscale"
         )}>
           <ScrollArea className="h-full px-5 py-4 custom-scrollbar">
             {children}
@@ -94,7 +90,7 @@ const ConnectionCard = ({ id, title, icon: Icon, color, isConnected, onConnect, 
         </div>
         
         {!isConnected && (
-          <div className="absolute inset-0 flex items-center justify-center p-8 text-center bg-black/10">
+          <div className="absolute inset-0 flex items-center justify-center p-8 text-center bg-black/20 z-10">
             <div className="space-y-3">
               <Lock className="size-8 mx-auto text-primary/30 animate-pulse" />
               <p className="text-[8px] uppercase tracking-[0.4em] text-primary/60 font-headline leading-relaxed">
@@ -115,7 +111,6 @@ export function ConnectionsDashboard({ onLogAdd }: { onLogAdd: (m: string, t: st
   const [telegramToken, setTelegramToken] = useState("");
   const [n8nConfig, setN8nConfig] = useState({ url: "", apiKey: "" });
 
-  // ESTADO PERSISTENTE EN LOCALSTORAGE
   const [connectedServices, setConnectedServices] = useState<Record<string, boolean>>({
     gmail: false,
     spotify: false,
@@ -152,7 +147,7 @@ export function ConnectionsDashboard({ onLogAdd }: { onLogAdd: (m: string, t: st
       
       window.open(authUrl, 'GoogleAuth', 'width=600,height=700');
       onLogAdd(`PROTOCOLO OAUTH2 INICIADO: GOOGLE_${id.toUpperCase()}`, "info");
-      saveConnection(id, true); // En producción se esperaría el callback real
+      saveConnection(id, true);
     } 
     else if (id === 'spotify') {
       const authUrl = `https://accounts.spotify.com/authorize?client_id=${AUTH_CONFIG.SPOTIFY_CLIENT_ID}&response_type=code&redirect_uri=${encodeURIComponent(AUTH_CONFIG.SPOTIFY_CALLBACK_URL)}&scope=user-modify-playback-state%20user-read-currently-playing`;
@@ -188,7 +183,6 @@ export function ConnectionsDashboard({ onLogAdd }: { onLogAdd: (m: string, t: st
   const handleN8nHandshake = async () => {
     setIsAuthProcessing(true);
     try {
-      // Handshake real: intenta leer las ejecuciones para validar la API KEY
       const res = await fetch(`${n8nConfig.url}/api/v1/executions?limit=1`, {
         headers: { 'X-N8N-API-KEY': n8nConfig.apiKey }
       });
@@ -208,8 +202,8 @@ export function ConnectionsDashboard({ onLogAdd }: { onLogAdd: (m: string, t: st
 
   return (
     <div className="w-full h-full overflow-hidden flex flex-col items-center">
-      <div className="w-full max-w-[1400px] h-full pt-4 pb-8 px-8">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className="w-full max-w-[1400px] h-full pt-2 pb-6 px-8 flex flex-col justify-center">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-6">
           
           <ConnectionCard 
             id="gmail" title="GMAIL" icon={Mail} color="primary"
