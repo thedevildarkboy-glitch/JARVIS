@@ -11,8 +11,10 @@ interface OrbitalHUDProps {
 
 export function OrbitalHUD({ state, isParticlesDisabled }: OrbitalHUDProps) {
   const [coords, setCoords] = useState({ x: 0, y: 0 });
+  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
+    setMounted(true);
     const interval = setInterval(() => {
       setCoords({
         x: Math.random() * 1000,
@@ -57,8 +59,8 @@ export function OrbitalHUD({ state, isParticlesDisabled }: OrbitalHUDProps) {
         state === "listening" && "scale-110",
         state === "processing" && "scale-125"
       )}>
-        {/* Particle Cloud */}
-        {!isParticlesDisabled && (
+        {/* Particle Cloud - Defer render until mounted to avoid Math.random() hydration issues */}
+        {!isParticlesDisabled && mounted && (
           <div className="absolute inset-0">
              {[...Array(12)].map((_, i) => (
                <div 
