@@ -45,6 +45,9 @@ export interface SpawnedWindows {
   spotify: WindowState;
   browser: WindowState;
   map: WindowState;
+  gmail: WindowState;
+  calendar: WindowState;
+  notion: WindowState;
 }
 
 export default function AlterCoreApp() {
@@ -70,7 +73,6 @@ export default function AlterCoreApp() {
 
   const [ephemeralMessages, setEphemeralMessages] = useState<EphemeralMessage[]>([]);
   
-  // Dynamic Windows State con soporte para opacidad y maximizado
   const [spawnedWindows, setSpawnedWindows] = useState<SpawnedWindows>({
     tasks: { active: false, isMaximized: false, opacity: 60 },
     weather: { active: false, isMaximized: false, opacity: 60 },
@@ -79,7 +81,10 @@ export default function AlterCoreApp() {
     youtube: { active: false, isMaximized: false, opacity: 60, url: "" },
     spotify: { active: false, isMaximized: false, opacity: 60, url: "" },
     browser: { active: false, isMaximized: false, opacity: 60, url: "" },
-    map: { active: false, isMaximized: false, opacity: 60, query: "" }
+    map: { active: false, isMaximized: false, opacity: 60, query: "" },
+    gmail: { active: false, isMaximized: false, opacity: 60, url: "" },
+    calendar: { active: false, isMaximized: false, opacity: 60 },
+    notion: { active: false, isMaximized: false, opacity: 60 }
   });
 
   const { battery, ping, fps } = useTelemetry();
@@ -163,53 +168,9 @@ export default function AlterCoreApp() {
     addEphemeralMessage(command, 'user');
     setOrbState("processing");
 
-    // Lógica de Ejecución Directa (Reproducción Dinámica)
-    const playYoutubeMatch = cmd.match(/reproduce (.+) en youtube|pon (.+) en youtube/);
-    if (playYoutubeMatch) {
-      const query = playYoutubeMatch[1] || playYoutubeMatch[2];
-      const searchUrl = `https://www.youtube.com/embed?listType=search&list=${encodeURIComponent(query)}&autoplay=1`;
-      setSpawnedWindows(p => ({...p, youtube: { ...p.youtube, active: true, url: searchUrl }}));
-      addLog(`REPRODUCIENDO EN YOUTUBE: ${query.toUpperCase()}`, "success");
-    }
-
-    const playSpotifyMatch = cmd.match(/reproduce (.+) en spotify|pon (.+) en spotify/);
-    if (playSpotifyMatch) {
-       // En un flujo real, aquí llamaríamos a n8n para buscar el ID de Spotify
-       // Por ahora inyectamos el reproductor de búsqueda o una playlist sugerida
-       const query = playSpotifyMatch[1] || playSpotifyMatch[2];
-       setSpawnedWindows(p => ({...p, spotify: { ...p.spotify, active: true, url: `https://open.spotify.com/embed/search/${encodeURIComponent(query)}` }}));
-       addLog(`BUSCANDO EN SPOTIFY: ${query.toUpperCase()}`, "success");
-    }
-
-    // Comandos de Apertura Base
-    if (/abre youtube/.test(cmd) && !playYoutubeMatch) {
-      setSpawnedWindows(p => ({...p, youtube: { ...p.youtube, active: true, url: "https://www.youtube.com/embed?autoplay=1" }}));
-    }
-    if (/abre spotify/.test(cmd) && !playSpotifyMatch) {
-      setSpawnedWindows(p => ({...p, spotify: { ...p.spotify, active: true, url: "https://open.spotify.com/embed/playlist/37i9dQZF1DX4t9Ty0S1mR" }}));
-    }
-    
-    const browserMatch = cmd.match(/navega a (.+)/);
-    if (browserMatch) {
-      setSpawnedWindows(p => ({...p, browser: { ...p.browser, active: true, url: browserMatch[1].startsWith('http') ? browserMatch[1] : `https://${browserMatch[1]}` }}));
-    }
-
-    const mapMatch = cmd.match(/mapa de (.+)|donde esta (.+)/);
-    if (mapMatch) {
-      setSpawnedWindows(p => ({...p, map: { ...p.map, active: true, query: mapMatch[1] || mapMatch[2] }}));
-    }
-
-    if (/tarea|notion|calendario/.test(cmd)) setSpawnedWindows(p => ({...p, tasks: { ...p.tasks, active: true }}));
-    if (/tiempo|clima|temperatura/.test(cmd)) setSpawnedWindows(p => ({...p, weather: { ...p.weather, active: true }}));
-    if (/envia|correo|email|telegram/.test(cmd)) setSpawnedWindows(p => ({...p, process: { ...p.process, active: true }}));
-    
-    if (/cierra/.test(cmd)) {
-      if (/clima|tiempo/.test(cmd)) setSpawnedWindows(p => ({...p, weather: { ...p.weather, active: false }, map: { ...p.map, active: false }}));
-      if (/tarea|calendario/.test(cmd)) setSpawnedWindows(p => ({...p, tasks: { ...p.tasks, active: false }}));
-      if (/musica|spotify/.test(cmd)) setSpawnedWindows(p => ({...p, spotify: { ...p.spotify, active: false }}));
-      if (/video|youtube/.test(cmd)) setSpawnedWindows(p => ({...p, youtube: { ...p.youtube, active: false }}));
-      if (/navegador|web/.test(cmd)) setSpawnedWindows(p => ({...p, browser: { ...p.browser, active: false }}));
-      if (/todo/.test(cmd)) setSpawnedWindows({
+    // PURGA GLOBAL
+    if (/cierra todo|limpia interfaz/.test(cmd)) {
+      setSpawnedWindows({
         tasks: { ...spawnedWindows.tasks, active: false },
         weather: { ...spawnedWindows.weather, active: false },
         process: { ...spawnedWindows.process, active: false },
@@ -217,14 +178,62 @@ export default function AlterCoreApp() {
         youtube: { ...spawnedWindows.youtube, active: false },
         spotify: { ...spawnedWindows.spotify, active: false },
         browser: { ...spawnedWindows.browser, active: false },
-        map: { ...spawnedWindows.map, active: false }
+        map: { ...spawnedWindows.map, active: false },
+        gmail: { ...spawnedWindows.gmail, active: false },
+        calendar: { ...spawnedWindows.calendar, active: false },
+        notion: { ...spawnedWindows.notion, active: false }
       });
-    }
-
-    if (/optimiza|revisa|diagnóstico|sistema/.test(cmd)) {
-      setActivePanel('tools');
+      addLog("PURGA GLOBAL EJECUTADA", "warn");
       setOrbState("idle");
       return;
+    }
+
+    // NAVEGADOR / BÚSQUEDA
+    const browserMatch = cmd.match(/navegador|busca en la web (.+)/);
+    if (browserMatch) {
+      const query = browserMatch[1];
+      const url = query ? `https://duckduckgo.com/?q=${encodeURIComponent(query)}` : "https://duckduckgo.com";
+      setSpawnedWindows(p => ({...p, browser: { ...p.browser, active: true, url }}));
+    }
+
+    // GMAIL / CORREOS
+    if (/gmail|revisa mis correos/.test(cmd)) {
+      setSpawnedWindows(p => ({...p, gmail: { ...p.gmail, active: true, url: "https://mail.google.com" }}));
+    }
+
+    // CALENDARIO
+    if (/calendario|agenda|qué eventos/.test(cmd)) {
+      setSpawnedWindows(p => ({...p, calendar: { ...p.calendar, active: true }}));
+    }
+
+    // NOTAS / NOTION
+    if (/notas|notion/.test(cmd)) {
+      setSpawnedWindows(p => ({...p, notion: { ...p.notion, active: true }}));
+    }
+
+    // MAPA TÁCTICO
+    const mapMatch = cmd.match(/mapa de (.+)|localiza (.+)/);
+    if (mapMatch) {
+      setSpawnedWindows(p => ({...p, map: { ...p.map, active: true, query: mapMatch[1] || mapMatch[2] }}));
+    }
+
+    // YOUTUBE
+    const playYoutubeMatch = cmd.match(/reproduce (.+) en youtube|pon (.+) en youtube/);
+    if (playYoutubeMatch) {
+      const query = playYoutubeMatch[1] || playYoutubeMatch[2];
+      const searchUrl = `https://www.youtube.com/embed?listType=search&list=${encodeURIComponent(query)}&autoplay=1`;
+      setSpawnedWindows(p => ({...p, youtube: { ...p.youtube, active: true, url: searchUrl }}));
+    } else if (/abre youtube/.test(cmd)) {
+      setSpawnedWindows(p => ({...p, youtube: { ...p.youtube, active: true, url: "https://www.youtube.com/embed?autoplay=1" }}));
+    }
+
+    // SPOTIFY
+    const playSpotifyMatch = cmd.match(/reproduce (.+) en spotify|pon (.+) en spotify/);
+    if (playSpotifyMatch) {
+       const query = playSpotifyMatch[1] || playSpotifyMatch[2];
+       setSpawnedWindows(p => ({...p, spotify: { ...p.spotify, active: true, url: `https://open.spotify.com/embed/search/${encodeURIComponent(query)}` }}));
+    } else if (/abre spotify/.test(cmd)) {
+      setSpawnedWindows(p => ({...p, spotify: { ...p.spotify, active: true, url: "https://open.spotify.com/embed/playlist/37i9dQZF1DX4t9Ty0S1mR" }}));
     }
 
     try {
@@ -233,20 +242,17 @@ export default function AlterCoreApp() {
         const panel = interpretation.panelName === 'status' ? 'connections' : interpretation.panelName;
         setActivePanel(panel as PanelType);
         setOrbState("idle");
-        addLog(`NAVEGANDO A: ${panel.toUpperCase()}`, "success");
       } else if (interpretation.action === 'inform' && interpretation.response) {
         speak(interpretation.response);
       }
     } catch (error) {
       setOrbState("idle");
-      addLog("FALLA EN INTERPRETACIÓN DE COMANDO", "error");
     }
   };
 
   const handleSilence = () => {
     speak("No se ha escuchado nada. El núcleo vuelve a estado de reposo.");
     setOrbState("idle");
-    addLog("CIERRE DE CANAL POR SILENCIO", "warn");
   };
 
   const updateWindowState = (name: keyof SpawnedWindows, updates: Partial<WindowState>) => {
@@ -286,8 +292,8 @@ export default function AlterCoreApp() {
 
       <main className={cn(
         "flex-1 flex flex-col relative z-10 p-6 pb-0 gap-6 overflow-hidden transition-all duration-700 ease-[cubic-bezier(0.19,1,0.22,1)]",
-        spawnedWindows.tasks.active && "pr-[340px]",
-        (spawnedWindows.weather.active || spawnedWindows.map.active) && "pl-[340px]",
+        (spawnedWindows.tasks.active || spawnedWindows.browser.active || spawnedWindows.notion.active) && "pr-[340px]",
+        (spawnedWindows.weather.active || spawnedWindows.map.active || spawnedWindows.calendar.active) && "pl-[340px]",
         isTheaterMode && "p-0"
       )}>
         {!isTheaterMode && (
@@ -306,7 +312,6 @@ export default function AlterCoreApp() {
           </header>
         )}
 
-        {/* HUD DE TRANSCRIPCIÓN EFÍMERA GLOBAL */}
         {activePanel === 'voice' && !isTheaterMode && (
           <div className="absolute inset-x-0 bottom-[160px] pointer-events-none z-[110] flex flex-col justify-end px-8 max-w-4xl mx-auto overflow-visible">
             <div className="flex flex-col-reverse gap-6 overflow-visible">
@@ -396,7 +401,6 @@ export default function AlterCoreApp() {
           </div>
         )}
 
-        {/* Dynamic Window Manager */}
         <DynamicWindowManager 
           windows={spawnedWindows} 
           updateWindowState={updateWindowState}
@@ -407,4 +411,3 @@ export default function AlterCoreApp() {
     </div>
   );
 }
-
