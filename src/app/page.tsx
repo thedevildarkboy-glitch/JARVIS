@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
-import { Zap, AlertCircle, Shield } from "lucide-react";
+import React, { useState, useEffect } from "react";
+import { Zap } from "lucide-react";
 import { OrbitalHUD } from "@/components/AetherCore/OrbitalHUD";
 import { Sidebar } from "@/components/AetherCore/Sidebar";
 import { CoreConfig } from "@/components/AetherCore/CoreConfig";
@@ -42,6 +42,8 @@ export default function AlterCoreApp() {
 
   useEffect(() => {
     setMounted(true);
+    const savedTheme = localStorage.getItem('altercore_theme');
+    if (savedTheme) setTheme(savedTheme);
   }, []);
 
   useEffect(() => {
@@ -92,7 +94,7 @@ export default function AlterCoreApp() {
   return (
     <div 
       className={cn(
-        "relative flex h-screen w-full tech-bg overflow-hidden text-foreground font-body",
+        "relative flex h-screen w-full tech-bg overflow-hidden text-foreground font-body transition-colors duration-500",
         isCRTActive && "scanlines"
       )}
       data-theme={theme}
@@ -107,17 +109,17 @@ export default function AlterCoreApp() {
         n8nStatus={n8nStatus}
       />
 
-      <main className="flex-1 flex flex-col relative z-10 p-4 gap-4">
-        <header className="h-14 glass-panel flex items-center justify-between px-8 border border-white/5 bg-black/40 rounded-sm">
-          <div className="flex items-center gap-4 text-[10px] tracking-[0.4em] uppercase text-primary font-headline">
+      <main className="flex-1 flex flex-col relative z-10 p-4 gap-4 overflow-hidden">
+        <header className="h-14 glass-panel flex items-center justify-between px-8 border border-white/5 bg-black/40 rounded-sm shrink-0">
+          <div className="flex items-center gap-4 text-[10px] tracking-[0.4em] uppercase text-primary font-headline animate-pulse">
             <Zap className="size-3 fill-primary" />
-            ALTERCORE // {activePanel === 'voice' ? 'VOICE' : activePanel.toUpperCase()}
+            ALTERCORE // {activePanel === 'voice' ? 'NÚCLEO NEURAL' : activePanel === 'status' ? 'ESTADO GLOBAL' : activePanel === 'tools' ? 'DIAGNÓSTICO' : activePanel === 'logs' ? 'HISTORIAL' : 'CONFIGURACIÓN'}
           </div>
           
           <div className="flex gap-8 items-center font-code text-[10px] tracking-[0.2em] text-muted-foreground">
             <div className="flex items-center gap-2">
               <span className="opacity-40 uppercase">Sincronización:</span>
-              <span className="text-primary/80 font-bold">[ {currentTime} ]</span>
+              <span className="text-primary font-bold">[ {currentTime} ]</span>
             </div>
             <div className="flex items-center gap-2">
               <span className="opacity-40 uppercase">Calendario:</span>
@@ -126,16 +128,22 @@ export default function AlterCoreApp() {
           </div>
         </header>
 
-        <div className="flex-1 flex items-center justify-center relative">
-          {activePanel === 'voice' && (
-            <div className="w-full h-full flex flex-col items-center justify-center">
-              <OrbitalHUD state={orbState} isParticlesDisabled={isParticlesDisabled} />
-            </div>
-          )}
+        <div className="flex-1 flex items-center justify-center relative overflow-hidden">
+          <div className={cn(
+            "w-full h-full max-w-7xl mx-auto flex flex-col items-center justify-center transition-all duration-500",
+            activePanel !== 'voice' && "opacity-0 scale-95 pointer-events-none absolute inset-0",
+            activePanel === 'voice' && "opacity-100 scale-100 relative"
+          )}>
+            <OrbitalHUD state={orbState} isParticlesDisabled={isParticlesDisabled} />
+          </div>
 
-          {activePanel === 'settings' && (
+          <div className={cn(
+            "w-full h-full max-w-7xl mx-auto transition-all duration-500",
+            activePanel !== 'settings' && "opacity-0 translate-x-10 pointer-events-none absolute inset-0",
+            activePanel === 'settings' && "opacity-100 translate-x-0 relative"
+          )}>
             <CoreConfig 
-              theme={theme} setTheme={setTheme} 
+              theme={theme} setTheme={(t) => { setTheme(t); localStorage.setItem('altercore_theme', t); }} 
               isGlitchActive={isGlitchActive} setIsGlitchActive={setIsGlitchActive}
               isCRTActive={isCRTActive} setIsCRTActive={setIsCRTActive}
               isSilent={isSilent} setIsSilent={setIsSilent}
@@ -144,27 +152,43 @@ export default function AlterCoreApp() {
               isEncrypted={isQuantumEncrypted} setIsEncrypted={setIsQuantumEncrypted}
               n8nUrl={n8nUrl} setN8nUrl={setN8nUrl} setN8nStatus={setN8nStatus}
             />
-          )}
+          </div>
 
-          {activePanel === 'status' && <StatusDashboard />}
-          {activePanel === 'tools' && <ThreatMatrix fps={fps} />}
-          {activePanel === 'logs' && (
+          <div className={cn(
+            "w-full h-full max-w-7xl mx-auto transition-all duration-500",
+            activePanel !== 'status' && "opacity-0 translate-y-10 pointer-events-none absolute inset-0",
+            activePanel === 'status' && "opacity-100 translate-y-0 relative"
+          )}>
+            <StatusDashboard />
+          </div>
+
+          <div className={cn(
+            "w-full h-full max-w-7xl mx-auto transition-all duration-500",
+            activePanel !== 'tools' && "opacity-0 scale-110 pointer-events-none absolute inset-0",
+            activePanel === 'tools' && "opacity-100 scale-100 relative"
+          )}>
+            <ThreatMatrix fps={fps} />
+          </div>
+
+          <div className={cn(
+            "w-full h-full max-w-7xl mx-auto transition-all duration-500",
+            activePanel !== 'logs' && "opacity-0 -translate-x-10 pointer-events-none absolute inset-0",
+            activePanel === 'logs' && "opacity-100 translate-x-0 relative"
+          )}>
             <div className="w-full h-full glass-panel p-4 rounded-sm border border-white/5">
               <SystemLogs logs={logs} />
             </div>
-          )}
+          </div>
         </div>
 
         {activePanel === 'voice' && (
-          <div className="pb-4 px-40">
-            <div className="glass-panel border border-primary/20 bg-black/60 rounded-sm">
-              <CommandInput 
-                onCommand={handleCommand} 
-                isProcessing={orbState === 'processing'}
-                onListeningStart={() => setOrbState('listening')}
-                onListeningEnd={() => setOrbState('idle')}
-              />
-            </div>
+          <div className="pb-8 px-4 w-full max-w-3xl mx-auto animate-in fade-in slide-in-from-bottom-10 duration-700">
+            <CommandInput 
+              onCommand={handleCommand} 
+              isProcessing={orbState === 'processing'}
+              onListeningStart={() => setOrbState('listening')}
+              onListeningEnd={() => setOrbState('idle')}
+            />
           </div>
         )}
       </main>
