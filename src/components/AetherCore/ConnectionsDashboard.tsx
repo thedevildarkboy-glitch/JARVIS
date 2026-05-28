@@ -61,7 +61,7 @@ const ConnectionCard = ({ id, title, icon: Icon, color, url, isConnected, onConn
       <div className="flex justify-between items-center border-b border-white/5 p-5 shrink-0 bg-black/20">
         <div className="flex flex-col gap-1 overflow-hidden">
           <h3 className={cn("text-[10px] font-headline tracking-[0.4em] uppercase flex items-center gap-2 truncate", isConnected ? `text-${color}` : "text-muted-foreground")}>
-            <Icon className="size-3.5 shrink-0" /> {title}_TERMINAL
+            <Icon className="size-3.5 shrink-0" /> {title}
           </h3>
           <div className="flex items-center gap-1.5">
             <div className={cn("size-1.5 rounded-full transition-all duration-500", isConnected ? "bg-secondary shadow-[0_0_8px_hsla(190,100%,50%,0.8)] animate-pulse" : "bg-red-500/40")} />
@@ -73,11 +73,13 @@ const ConnectionCard = ({ id, title, icon: Icon, color, url, isConnected, onConn
         <div className="flex gap-2 items-center shrink-0">
           {!isConnected ? (
             <Button 
-              size="sm" 
+              variant="ghost"
+              size="icon" 
               onClick={onConnect}
-              className="h-7 px-4 text-[7px] rounded-lg uppercase tracking-widest font-bold bg-primary/20 text-primary border border-primary/30 hover:bg-primary/30"
+              className="size-8 rounded-lg bg-primary/20 text-primary border border-primary/30 hover:bg-primary/30"
+              title="Vincular Nodo"
             >
-              <Link className="size-3 mr-1.5" /> Vincular_Nodo
+              <Link className="size-4" />
             </Button>
           ) : (
             <div className="flex gap-1 border-l border-white/10 pl-2">
@@ -190,7 +192,7 @@ export function ConnectionsDashboard({ onLogAdd, onN8nStatusUpdate }: { onLogAdd
         toast({ title: "FALLO_RED", description: "No se pudo conectar con el gateway de Telegram.", variant: "destructive" });
       }
     } else if (authService === 'gmail' || authService === 'youtube' || authService === 'calendar') {
-      const clientId = "PLACEHOLDER_CLIENT_ID"; // Sustituir por ID real
+      const clientId = "PLACEHOLDER_CLIENT_ID"; 
       const redirectUri = window.location.origin;
       const scope = "https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/youtube.readonly";
       const authUrl = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${clientId}&redirect_uri=${redirectUri}&response_type=token&scope=${scope}`;
@@ -490,4 +492,3 @@ export function ConnectionsDashboard({ onLogAdd, onN8nStatusUpdate }: { onLogAdd
     </div>
   );
 }
-
