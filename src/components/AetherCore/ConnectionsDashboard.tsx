@@ -20,9 +20,13 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
+/**
+ * CONFIGURACIÓN DE CREDENCIALES REALES
+ * Sustituir los valores de abajo con tus datos de Google Cloud Console y n8n.
+ */
 const AUTH_CONFIG = {
-  GOOGLE_CLIENT_ID: process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || "REEMPLAZAR_CON_CLIENT_ID_REAL",
-  SPOTIFY_CLIENT_ID: process.env.NEXT_PUBLIC_SPOTIFY_CLIENT_ID || "REEMPLAZAR_CON_CLIENT_ID_REAL",
+  GOOGLE_CLIENT_ID: "REEMPLAZAR_CON_TU_CLIENT_ID.apps.googleusercontent.com",
+  SPOTIFY_CLIENT_ID: "REEMPLAZAR_CON_TU_SPOTIFY_CLIENT_ID",
   N8N_CALLBACK_URL: "https://TU_DOMINIO_N8N.com/webhook/google/callback",
   SPOTIFY_CALLBACK_URL: "https://TU_DOMINIO_N8N.com/webhook/spotify/callback",
 };
@@ -139,21 +143,50 @@ export function ConnectionsDashboard({ onLogAdd }: { onLogAdd: (m: string, t: st
 
   const handleConnectRequest = (id: string) => {
     if (id === 'gmail' || id === 'youtube') {
-      const scope = id === 'gmail' 
-        ? "https://www.googleapis.com/auth/gmail.readonly" 
-        : "https://www.googleapis.com/auth/youtube.readonly";
+      // VALIDACIÓN DE SEGURIDAD PARA EVITAR ERROR 400
+      if (AUTH_CONFIG.GOOGLE_CLIENT_ID.includes("REEMPLAZAR") || AUTH_CONFIG.N8N_CALLBACK_URL.includes("TU_DOMINIO")) {
+        onLogAdd("ERROR_CONFIGURACIÓN: CREDENCIALES DE GOOGLE NO CONFIGURADAS", "error");
+        toast({
+          title: "ERROR_400_PREVENIDO",
+          description: "Configura tu Client ID y Webhook real en AUTH_CONFIG para continuar.",
+          variant: "destructive"
+        });
+        return;
+      }
+
+      // CONSTRUCCIÓN BLINDADA CON URLSearchParams
+      const params = new URLSearchParams({
+        client_id: AUTH_CONFIG.GOOGLE_CLIENT_ID,
+        redirect_uri: AUTH_CONFIG.N8N_CALLBACK_URL,
+        response_type: 'code',
+        scope: 'https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/youtube.readonly',
+        access_type: 'offline',
+        prompt: 'consent'
+      });
       
-      const authUrl = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${AUTH_CONFIG.GOOGLE_CLIENT_ID}&redirect_uri=${encodeURIComponent(AUTH_CONFIG.N8N_CALLBACK_URL)}&response_type=code&scope=${encodeURIComponent(scope)}&access_type=offline&prompt=consent`;
+      const authUrl = `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`;
       
-      window.open(authUrl, 'GoogleAuth', 'width=600,height=700');
       onLogAdd(`PROTOCOLO OAUTH2 INICIADO: GOOGLE_${id.toUpperCase()}`, "info");
+      window.open(authUrl, 'GoogleAuth', 'width=600,height=700,status=yes,scrollbars=yes');
       saveConnection(id, true);
     } 
     else if (id === 'spotify') {
-      const authUrl = `https://accounts.spotify.com/authorize?client_id=${AUTH_CONFIG.SPOTIFY_CLIENT_ID}&response_type=code&redirect_uri=${encodeURIComponent(AUTH_CONFIG.SPOTIFY_CALLBACK_URL)}&scope=user-modify-playback-state%20user-read-currently-playing`;
+      if (AUTH_CONFIG.SPOTIFY_CLIENT_ID.includes("REEMPLAZAR")) {
+        toast({ title: "ERROR_CONFIGURACIÓN", description: "Configura tu Client ID de Spotify.", variant: "destructive" });
+        return;
+      }
+
+      const params = new URLSearchParams({
+        client_id: AUTH_CONFIG.SPOTIFY_CLIENT_ID,
+        response_type: 'code',
+        redirect_uri: AUTH_CONFIG.SPOTIFY_CALLBACK_URL,
+        scope: 'user-modify-playback-state user-read-currently-playing'
+      });
+
+      const authUrl = `https://accounts.spotify.com/authorize?${params.toString()}`;
       
-      window.open(authUrl, 'SpotifyAuth', 'width=600,height=700');
       onLogAdd(`PROTOCOLO OAUTH2 INICIADO: SPOTIFY`, "info");
+      window.open(authUrl, 'SpotifyAuth', 'width=600,height=700');
       saveConnection(id, true);
     }
     else {
@@ -285,7 +318,7 @@ export function ConnectionsDashboard({ onLogAdd }: { onLogAdd: (m: string, t: st
           </ConnectionCard>
 
           <ConnectionCard 
-            id="n8n" title="N8N_CORE" icon={Workflow} color="orange-500"
+            id="n8n" title="N8N" icon={Workflow} color="orange-500"
             isConnected={connectedServices.n8n}
             onConnect={() => handleConnectRequest('n8n')}
             onDisconnect={() => saveConnection('n8n', false)}
