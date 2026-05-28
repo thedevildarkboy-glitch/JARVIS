@@ -76,7 +76,10 @@ export function OrbitalHUD({ state, isParticlesDisabled }: OrbitalHUDProps) {
                 left: `calc(50% + ${p.x}px)`,
                 top: `calc(50% + ${p.y}px)`,
                 opacity: p.opacity,
-                animation: `float-${p.id % 2 === 0 ? 'cw' : 'ccw'} ${state === 'processing' ? p.duration / 5 : p.duration}s linear infinite`,
+                animationName: `float-${p.id % 2 === 0 ? 'cw' : 'ccw'}`,
+                animationDuration: `${state === 'processing' ? p.duration / 5 : p.duration}s`,
+                animationTimingFunction: 'linear',
+                animationIterationCount: 'infinite',
                 animationDelay: `${p.delay}s`,
               }}
             />
@@ -121,10 +124,12 @@ export function OrbitalHUD({ state, isParticlesDisabled }: OrbitalHUDProps) {
                       state === 'listening' ? "bg-red-500" : "bg-primary"
                     )}
                     style={{
-                      // En estado idle, las barras están quietas y pequeñas.
-                      // En otros estados, tienen una altura inicial aleatoria que anima.
                       height: state === 'idle' ? '15%' : `${25 + Math.random() * 75}%`,
-                      animation: state !== 'idle' ? `wave 0.4s ease-in-out infinite alternate` : 'none',
+                      animationName: state !== 'idle' ? 'wave' : 'none',
+                      animationDuration: '0.4s',
+                      animationTimingFunction: 'ease-in-out',
+                      animationIterationCount: 'infinite',
+                      animationDirection: 'alternate',
                       animationDelay: `${i * 0.05}s`
                     }}
                   />
@@ -171,10 +176,6 @@ export function OrbitalHUD({ state, isParticlesDisabled }: OrbitalHUDProps) {
         @keyframes wave {
           from { height: 15%; opacity: 0.3; }
           to { height: 100%; opacity: 1; }
-        }
-        @keyframes spin {
-          from { transform: rotate(0deg); }
-          to { transform: rotate(360deg); }
         }
       `}</style>
     </div>
