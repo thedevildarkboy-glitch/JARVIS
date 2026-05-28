@@ -1,26 +1,33 @@
 "use client";
 
 import React, { useState, useRef, useEffect } from "react";
-import { Send, Mic, Loader2 } from "lucide-react";
+import { Send, Mic, Loader2, Volume2, VolumeX, Square } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface CommandInputProps {
   onCommand: (cmd: string) => void;
   isProcessing: boolean;
+  isSilent: boolean;
+  onSilentToggle: () => void;
   onListeningStart: () => void;
   onListeningEnd: () => void;
   onSilence?: () => void;
+  onInterimResult?: (text: string) => void;
 }
 
 export function CommandInput({ 
   onCommand, 
   isProcessing, 
+  isSilent,
+  onSilentToggle,
   onListeningStart, 
   onListeningEnd,
-  onSilence 
+  onSilence,
+  onInterimResult
 }: CommandInputProps) {
   const [value, setValue] = useState("");
   const [isListening, setIsListening] = useState(false);
+  const [isPaused, setIsPaused] = useState(false);
   const recognitionRef = useRef<any>(null);
   const silenceTimerRef = useRef<NodeJS.Timeout | null>(null);
   const hasCapturedSpeech = useRef(false);
@@ -31,13 +38,14 @@ export function CommandInput({
       const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
       if (SpeechRecognition) {
         recognitionRef.current = new SpeechRecognition();
-        recognitionRef.current.continuous = false;
+        recognitionRef.current.continuous = true;
         recognitionRef.current.interimResults = true;
         recognitionRef.current.lang = 'es-ES';
 
         recognitionRef.current.onstart = () => {
           isActiveRef.current = true;
           setIsListening(true);
+          setIsPaused(false);
           hasCapturedSpeech.current = false;
           onListeningStart();
           startSilenceTimer();
@@ -45,18 +53,21 @@ export function CommandInput({
 
         recognitionRef.current.onresult = (event: any) => {
           hasCapturedSpeech.current = true;
-          startSilenceTimer(); // Reset timer on each result
+          startSilenceTimer();
           let interimTranscript = '';
           for (let i = event.resultIndex; i < event.results.length; ++i) {
+            const transcript = event.results[i][0].transcript;
             if (event.results[i].isFinal) {
-              const finalTranscript = event.results[i][0].transcript;
-              setValue(finalTranscript);
-              onCommand(finalTranscript);
-              stopListening();
+              setValue(prev => {
+                const newValue = prev.trim() + " " + transcript.trim();
+                return newValue.trim();
+              });
             } else {
-              interimTranscript += event.results[i][0].transcript;
-              setValue(interimTranscript);
+              interimTranscript += transcript;
             }
+          }
+          if (interimTranscript) {
+             onInterimResult?.(interimTranscript);
           }
         };
 
@@ -66,7 +77,7 @@ export function CommandInput({
           setIsListening(false);
           onListeningEnd();
           
-          if (!hasCapturedSpeech.current && wasActive) {
+          if (!hasCapturedSpeech.current && wasActive && !isPaused) {
             onSilence?.();
           }
           
@@ -77,10 +88,6 @@ export function CommandInput({
         };
 
         recognitionRef.current.onerror = (event: any) => {
-          // Si hay un error de "already-started", simplemente marcamos como activo
-          if (event.error === 'no-speech') {
-            // Manejado por el temporizador de silencio o el evento onend
-          }
           console.error("Speech Recognition Error:", event.error);
           stopListening();
         };
@@ -89,7 +96,7 @@ export function CommandInput({
     return () => {
       if (silenceTimerRef.current) clearTimeout(silenceTimerRef.current);
     };
-  }, [onCommand, onListeningStart, onListeningEnd, onSilence]);
+  }, [onCommand, onListeningStart, onListeningEnd, onSilence, isPaused]);
 
   const startSilenceTimer = () => {
     if (silenceTimerRef.current) clearTimeout(silenceTimerRef.current);
@@ -105,38 +112,43 @@ export function CommandInput({
       try {
         recognitionRef.current.stop();
       } catch (e) {
-        // Ignorar si ya está detenido
+        // Ignorar
       }
     }
     isActiveRef.current = false;
     setIsListening(false);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = (e?: React.FormEvent) => {
+    e?.preventDefault();
     if (value.trim() && !isProcessing) {
+      stopListening();
       onCommand(value.trim());
       setValue("");
     }
   };
 
   const handleMicToggle = () => {
-    if (isActiveRef.current || isListening) {
+    if (isListening) {
+      // Entrar en modo PAUSA_VOCAL
+      setIsPaused(true);
       stopListening();
     } else {
-      if (recognitionRef.current && !isActiveRef.current) {
+      if (recognitionRef.current) {
         try {
           recognitionRef.current.start();
         } catch (e) {
           console.error("Mic start failed:", e);
-          // Si falla por ya estar iniciado, sincronizamos el estado
-          if (e instanceof Error && e.name === 'InvalidStateError') {
-             isActiveRef.current = true;
-             setIsListening(true);
-          }
         }
       }
     }
+  };
+
+  const handleMuteToggle = () => {
+    if (!isSilent) {
+      window.speechSynthesis.cancel();
+    }
+    onSilentToggle();
   };
 
   return (
@@ -145,21 +157,44 @@ export function CommandInput({
       
       <div className="text-[8px] uppercase tracking-[0.4em] text-primary/40 font-headline mb-3 px-4 flex justify-between">
         <span>INTERFAZ DE ENTRADA NEURAL // ALTER_NODE_09</span>
-        {isListening && <span className="text-red-500 animate-pulse">CAPTURA ACTIVA...</span>}
+        <div className="flex gap-4">
+           {isPaused && <span className="text-yellow-500 animate-pulse tracking-widest">PAUSA_VOCAL_ACTIVA</span>}
+           {isListening && <span className="text-red-500 animate-pulse">CAPTURA_ACTIVA...</span>}
+        </div>
       </div>
 
       <form onSubmit={handleSubmit} className="flex items-center gap-4 px-2">
+        {/* BOTÓN DE ALTAVOZ INTELIGENTE (MUTE) */}
+        <button
+          type="button"
+          onClick={handleMuteToggle}
+          className={cn(
+            "p-3 rounded-xl transition-all relative overflow-hidden",
+            isSilent 
+              ? "bg-red-500/20 text-[#FF0055] border border-[#FF0055]/40 shadow-[0_0_15px_rgba(255,0,85,0.4)]" 
+              : "bg-primary/10 text-primary hover:bg-primary/20 border border-transparent"
+          )}
+          title={isSilent ? "AUDIO_MUTEADO" : "AUDIO_ACTIVO"}
+        >
+          {isSilent ? <VolumeX className="size-5" /> : <Volume2 className="size-5" />}
+        </button>
+
+        {/* BOTÓN DE MICRÓFONO DINÁMICO */}
         <button
           type="button"
           onClick={handleMicToggle}
           disabled={isProcessing}
           className={cn(
             "p-3 rounded-xl transition-all relative overflow-hidden",
-            isListening ? "bg-red-500/20 text-red-500 shadow-[0_0_15px_rgba(239,68,68,0.4)]" : "bg-primary/10 text-primary hover:bg-primary/20"
+            isListening 
+              ? "bg-primary/20 text-primary border border-primary/40 shadow-[0_0_15px_hsla(var(--primary),0.4)]" 
+              : isPaused 
+                ? "bg-yellow-500/20 text-yellow-500 border border-yellow-500/40 animate-pulse"
+                : "bg-primary/10 text-primary hover:bg-primary/20"
           )}
         >
-          <Mic className={cn("size-5", isListening && "animate-pulse")} />
-          {isListening && <div className="absolute inset-0 bg-red-500/10 animate-ping opacity-20" />}
+          {isListening ? <Square className="size-5 fill-primary" /> : <Mic className={cn("size-5", isListening && "animate-pulse")} />}
+          {isListening && <div className="absolute inset-0 bg-primary/10 animate-ping opacity-20" />}
         </button>
 
         <div className="flex-1 flex items-center gap-3 bg-white/5 border border-white/5 rounded-xl px-4 py-2 transition-all focus-within:border-primary/40">
@@ -168,7 +203,7 @@ export function CommandInput({
             type="text"
             value={value}
             onChange={(e) => setValue(e.target.value)}
-            placeholder="INTRODUZCA COMANDO DE SISTEMA..."
+            placeholder={isListening ? "ESCUCHANDO..." : "INTRODUZCA COMANDO DE SISTEMA..."}
             className="flex-1 bg-transparent border-none outline-none text-foreground font-code text-sm uppercase tracking-widest placeholder:text-muted-foreground/20"
             disabled={isProcessing}
           />

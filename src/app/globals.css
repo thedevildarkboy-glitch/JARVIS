@@ -125,3 +125,13 @@
   font-family: 'Source Code Pro', monospace;
   letter-spacing: 0.05em;
 }
+
+.animate-fade-out-slow {
+  animation: fadeOutSlow 10s linear forwards;
+}
+
+@keyframes fadeOutSlow {
+  0% { opacity: 1; transform: translateY(0); }
+  70% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-10px); }
+}

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { Zap } from "lucide-react";
 import { OrbitalHUD } from "@/components/AetherCore/OrbitalHUD";
 import { Sidebar } from "@/components/AetherCore/Sidebar";
@@ -19,6 +19,13 @@ export type OrbState = "idle" | "listening" | "processing";
 export type PanelType = 'voice' | 'connections' | 'logs' | 'tools' | 'settings';
 export type N8nStatus = 'connected' | 'linking' | 'disconnected';
 
+export interface EphemeralMessage {
+  id: string;
+  text: string;
+  type: 'user' | 'ai';
+  timestamp: number;
+}
+
 export default function AlterCoreApp() {
   const { toast } = useToast();
   const [activePanel, setActivePanel] = useState<PanelType>('voice');
@@ -26,7 +33,6 @@ export default function AlterCoreApp() {
   const [logs, setLogs] = useState<any[]>([]);
   const [theme, setTheme] = useState("default");
   
-  const [isGlitchActive, setIsGlitchActive] = useState(false);
   const [isCRTActive, setIsCRTActive] = useState(true);
   const [isSilent, setIsSilent] = useState(false);
   const [voicePitch, setVoicePitch] = useState(1);
@@ -41,7 +47,18 @@ export default function AlterCoreApp() {
   const [currentDate, setCurrentDate] = useState("");
   const [sessionTime, setSessionTime] = useState("00h : 00m : 00s");
 
+  const [ephemeralMessages, setEphemeralMessages] = useState<EphemeralMessage[]>([]);
+
   const { battery, ping, fps } = useTelemetry();
+
+  const addEphemeralMessage = useCallback((text: string, type: 'user' | 'ai') => {
+    const id = Math.random().toString(36).substring(7);
+    setEphemeralMessages(prev => [...prev, { id, text, type, timestamp: Date.now() }]);
+    
+    setTimeout(() => {
+      setEphemeralMessages(prev => prev.filter(m => m.id !== id));
+    }, 10000);
+  }, []);
 
   const addLog = (message: string, type: string) => {
     const newLog = {
@@ -64,7 +81,6 @@ export default function AlterCoreApp() {
     if (savedN8n) setN8nUrl(savedN8n);
     
     addLog("NÚCLEO NEURAL INICIADO CORRECTAMENTE", "success");
-    addLog("ADVERTENCIA: LATENCIA DETECTADA EN NODO N8N", "warn");
   }, []);
 
   useEffect(() => {
@@ -86,13 +102,24 @@ export default function AlterCoreApp() {
   }, [mounted]);
 
   const speak = (text: string) => {
-    if (isSilent || !mounted) return;
+    if (!mounted) return;
+    
+    // Si está silenciado, cancelamos cualquier habla activa y solo mostramos texto
+    if (isSilent) {
+      window.speechSynthesis.cancel();
+      addLog(text, "ai");
+      addEphemeralMessage(text, 'ai');
+      setOrbState("idle");
+      return;
+    }
+
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.pitch = voicePitch;
     utterance.lang = 'es-ES';
     utterance.onstart = () => {
       setOrbState("processing");
       addLog(text, "ai");
+      addEphemeralMessage(text, 'ai');
     };
     utterance.onend = () => setOrbState("idle");
     window.speechSynthesis.speak(utterance);
@@ -100,6 +127,7 @@ export default function AlterCoreApp() {
 
   const handleCommand = async (command: string) => {
     addLog(command, "user");
+    addEphemeralMessage(command, 'user');
     setOrbState("processing");
     try {
       const interpretation = await aiCommandInterpretation({ command });
@@ -241,13 +269,34 @@ export default function AlterCoreApp() {
         </div>
 
         {activePanel === 'voice' && (
-          <div className="pb-8 px-4 w-full max-w-3xl mx-auto animate-in fade-in slide-in-from-bottom-10 duration-700">
+          <div className="pb-8 px-4 w-full max-w-3xl mx-auto flex flex-col gap-4 animate-in fade-in slide-in-from-bottom-10 duration-700">
+            {/* HUD DE TRANSCRIPCIÓN EFÍMERA */}
+            <div className="flex flex-col gap-2 min-h-[60px] justify-end overflow-hidden pointer-events-none">
+              {ephemeralMessages.map((msg) => (
+                <div 
+                  key={msg.id} 
+                  className={cn(
+                    "text-[10px] tracking-widest font-code uppercase animate-fade-out-slow",
+                    msg.type === 'user' ? "text-primary/60 self-start" : "text-secondary/80 self-end text-right"
+                  )}
+                >
+                  <span className="opacity-40">{msg.type === 'user' ? 'TU: ' : 'ALTERCORE: '}</span>
+                  {msg.text}
+                </div>
+              ))}
+            </div>
+
             <CommandInput 
               onCommand={handleCommand} 
               isProcessing={orbState === 'processing'}
+              isSilent={isSilent}
+              onSilentToggle={() => setIsSilent(!isSilent)}
               onListeningStart={() => setOrbState('listening')}
               onListeningEnd={() => setOrbState('idle')}
               onSilence={handleSilence}
+              onInterimResult={(text) => {
+                // Podríamos actualizar un estado de "previsualización" aquí si quisiéramos
+              }}
             />
           </div>
         )}
