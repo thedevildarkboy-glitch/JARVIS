@@ -17,10 +17,18 @@ export function ConnectionsDashboard() {
   const [isPlaying, setIsPlaying] = useState(false);
 
   const openApp = (url: string, name: string) => {
+    if (!url || url === "#") {
+        toast({
+            variant: "destructive",
+            title: "Error de Nodo",
+            description: `El endpoint para ${name} no ha sido configurado.`,
+          });
+        return;
+    }
     window.open(url, '_blank');
     toast({
-      title: "Enlace Externo",
-      description: `Abriendo terminal de ${name}...`,
+      title: "Protocolo de Enlace",
+      description: `Sincronizando con terminal externa de ${name}...`,
     });
   };
 
@@ -34,10 +42,11 @@ export function ConnectionsDashboard() {
             <Mail className="size-3" /> GMAIL_TERMINAL
           </h3>
           <Button 
-            variant="ghost" size="icon" className="size-6 text-primary/40 hover:text-primary"
+            variant="ghost" size="icon" 
+            className="size-7 text-primary/40 hover:text-primary hover:bg-primary/20 hover:shadow-[0_0_15px_rgba(181,123,255,0.3)] transition-all duration-300"
             onClick={() => openApp("https://mail.google.com", "Gmail")}
           >
-            <ExternalLink className="size-3" />
+            <ExternalLink className="size-3.5" />
           </Button>
         </div>
         <ScrollArea className="flex-1 pr-2">
@@ -57,12 +66,6 @@ export function ConnectionsDashboard() {
             ))}
           </div>
         </ScrollArea>
-        <Button 
-          className="w-full h-8 bg-primary/10 border border-primary/20 text-[8px] uppercase tracking-[0.4em] hover:bg-primary/20"
-          onClick={() => openApp("https://mail.google.com", "Gmail")}
-        >
-          ABRIR GMAIL_APP
-        </Button>
       </div>
 
       {/* SPOTIFY */}
@@ -72,10 +75,11 @@ export function ConnectionsDashboard() {
             <Music className="size-3" /> SPOTIFY_NODE
           </h3>
           <Button 
-            variant="ghost" size="icon" className="size-6 text-green-500/40 hover:text-green-500"
+            variant="ghost" size="icon" 
+            className="size-7 text-green-500/40 hover:text-green-500 hover:bg-green-500/20 hover:shadow-[0_0_15px_rgba(34,197,94,0.3)] transition-all duration-300"
             onClick={() => openApp("https://open.spotify.com", "Spotify")}
           >
-            <ExternalLink className="size-3" />
+            <ExternalLink className="size-3.5" />
           </Button>
         </div>
         <div className="flex-1 flex flex-col items-center justify-center gap-4">
@@ -98,12 +102,6 @@ export function ConnectionsDashboard() {
             <Button variant="ghost" size="icon" className="size-8 text-white/40 hover:text-white"><SkipForward className="size-4" /></Button>
           </div>
         </div>
-        <Button 
-          className="w-full h-8 bg-green-500/10 border border-green-500/20 text-[8px] uppercase tracking-[0.4em] text-green-500 hover:bg-green-500/20"
-          onClick={() => openApp("https://open.spotify.com", "Spotify")}
-        >
-          ACCESO DIRECTO SPOTIFY
-        </Button>
       </div>
 
       {/* CALENDAR */}
@@ -113,10 +111,11 @@ export function ConnectionsDashboard() {
             <Calendar className="size-3" /> CALENDAR_SYNC
           </h3>
           <Button 
-            variant="ghost" size="icon" className="size-6 text-blue-500/40 hover:text-blue-500"
+            variant="ghost" size="icon" 
+            className="size-7 text-blue-500/40 hover:text-blue-500 hover:bg-blue-500/20 hover:shadow-[0_0_15px_rgba(59,130,246,0.3)] transition-all duration-300"
             onClick={() => openApp("https://calendar.google.com", "Calendar")}
           >
-            <ExternalLink className="size-3" />
+            <ExternalLink className="size-3.5" />
           </Button>
         </div>
         <ScrollArea className="flex-1">
@@ -134,12 +133,6 @@ export function ConnectionsDashboard() {
             ))}
           </div>
         </ScrollArea>
-        <Button 
-          className="w-full h-8 bg-blue-500/10 border border-blue-500/20 text-[8px] uppercase tracking-[0.4em] text-blue-400 hover:bg-blue-500/20"
-          onClick={() => openApp("https://calendar.google.com", "Calendar")}
-        >
-          GESTIONAR CALENDARIO
-        </Button>
       </div>
 
       {/* TELEGRAM */}
@@ -149,22 +142,17 @@ export function ConnectionsDashboard() {
             <Send className="size-3" /> TELEGRAM_REMOTE
           </h3>
           <Button 
-            variant="ghost" size="icon" className="size-6 text-sky-500/40 hover:text-sky-500"
+            variant="ghost" size="icon" 
+            className="size-7 text-sky-500/40 hover:text-sky-500 hover:bg-sky-500/20 hover:shadow-[0_0_15px_rgba(14,165,233,0.3)] transition-all duration-300"
             onClick={() => openApp("https://web.telegram.org", "Telegram")}
           >
-            <ExternalLink className="size-3" />
+            <ExternalLink className="size-3.5" />
           </Button>
         </div>
         <div className="flex-1 flex flex-col items-center justify-center opacity-40 border border-dashed border-white/5 rounded-sm bg-black/40">
            <Send className="size-8 mb-2 text-sky-500 group-hover:animate-bounce" />
            <p className="text-[7px] uppercase tracking-widest text-center px-4">En espera de flujo de datos n8n...</p>
         </div>
-        <Button 
-          className="w-full h-8 bg-sky-500/10 border border-sky-500/20 text-[8px] uppercase tracking-[0.4em] text-sky-400 hover:bg-sky-500/20"
-          onClick={() => openApp("https://web.telegram.org", "Telegram")}
-        >
-          ABRIR TELEGRAM_WEB
-        </Button>
       </div>
 
       {/* n8n */}
@@ -174,10 +162,11 @@ export function ConnectionsDashboard() {
             <Workflow className="size-3" /> n8n_ORCHESTRATOR
           </h3>
           <Button 
-            variant="ghost" size="icon" className="size-6 text-orange-500/40 hover:text-orange-500"
+            variant="ghost" size="icon" 
+            className="size-7 text-orange-500/40 hover:text-orange-500 hover:bg-orange-500/20 hover:shadow-[0_0_15px_rgba(249,115,22,0.3)] transition-all duration-300"
             onClick={() => openApp("#", "n8n Instance")}
           >
-            <ExternalLink className="size-3" />
+            <ExternalLink className="size-3.5" />
           </Button>
         </div>
         <div className="flex-1 space-y-2">
@@ -194,12 +183,6 @@ export function ConnectionsDashboard() {
               <AlertCircle className="size-3 text-destructive" />
            </div>
         </div>
-        <Button 
-          className="w-full h-8 bg-orange-500/10 border border-orange-500/20 text-[8px] uppercase tracking-[0.4em] text-orange-500 hover:bg-orange-500/20"
-          onClick={() => openApp("#", "n8n")}
-        >
-          N8N_WORKFLOW_MANAGER
-        </Button>
       </div>
 
       {/* YOUTUBE */}
@@ -209,10 +192,11 @@ export function ConnectionsDashboard() {
             <Youtube className="size-3" /> YOUTUBE_INTERFACE
           </h3>
           <Button 
-            variant="ghost" size="icon" className="size-6 text-red-500/40 hover:text-red-500"
+            variant="ghost" size="icon" 
+            className="size-7 text-red-500/40 hover:text-red-500 hover:bg-red-500/20 hover:shadow-[0_0_15px_rgba(239,68,68,0.3)] transition-all duration-300"
             onClick={() => openApp("https://youtube.com", "YouTube")}
           >
-            <ExternalLink className="size-3" />
+            <ExternalLink className="size-3.5" />
           </Button>
         </div>
         <div className="flex-1 rounded-sm bg-black/60 border border-white/5 flex items-center justify-center group-hover:border-red-500/20 transition-colors">
@@ -220,12 +204,6 @@ export function ConnectionsDashboard() {
             <Play className="size-5 fill-white text-white" />
           </div>
         </div>
-        <Button 
-          className="w-full h-8 bg-red-500/10 border border-red-500/20 text-[8px] uppercase tracking-[0.4em] text-red-500 hover:bg-red-500/20"
-          onClick={() => openApp("https://youtube.com", "YouTube")}
-        >
-          LANZAR YOUTUBE_APP
-        </Button>
       </div>
 
     </div>
