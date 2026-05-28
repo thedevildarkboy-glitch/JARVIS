@@ -17,46 +17,61 @@ export function OrbitalHUD({ state, isParticlesDisabled }: OrbitalHUDProps) {
     setMounted(true);
   }, []);
 
-  // Chaotic Particle Cloud Generation
+  // Generación de nube de partículas circular orgánica
   const particles = useMemo(() => {
-    if (isParticlesDisabled) return [];
-    return [...Array(150)].map((_, i) => ({
-      id: i,
-      size: Math.random() * 2 + 1,
-      x: (Math.random() - 0.5) * 300,
-      y: (Math.random() - 0.5) * 300,
-      opacity: Math.random() * 0.7 + 0.3,
-      duration: Math.random() * 10 + 5,
-      delay: Math.random() * -20,
-    }));
+    if (typeof window === 'undefined' || isParticlesDisabled) return [];
+    
+    return [...Array(180)].map((_, i) => {
+      // Usamos coordenadas polares para asegurar una distribución circular
+      const angle = Math.random() * Math.PI * 2;
+      const maxRadius = 180;
+      // Distribución cuadrática para concentrar más partículas en el centro
+      const radius = Math.sqrt(Math.random()) * maxRadius;
+      
+      return {
+        id: i,
+        size: Math.random() * 2 + 0.5,
+        x: Math.cos(angle) * radius,
+        y: Math.sin(angle) * radius,
+        opacity: Math.random() * 0.6 + 0.2,
+        duration: Math.random() * 8 + 4,
+        delay: Math.random() * -20,
+      };
+    });
   }, [isParticlesDisabled]);
 
   return (
-    <div className="relative flex flex-col items-center justify-center w-[700px] h-[700px]">
+    <div className="relative flex flex-col items-center justify-center w-[600px] h-[600px]">
       
-      {/* 1. CAMPO DE FUERZA EXTERIOR (AURA) */}
-      <div className="absolute w-[600px] h-[600px] rounded-full blur-[100px] bg-primary/10 transition-opacity duration-1000 opacity-60" 
-           style={{ background: 'radial-gradient(circle, hsla(var(--primary), 0.2) 0%, transparent 70%)' }} />
+      {/* 1. CAMPO DE FUERZA EXTERIOR (AURA RADIAL) */}
+      <div className={cn(
+        "absolute w-[500px] h-[500px] rounded-full blur-[120px] transition-all duration-1000",
+        state === 'listening' ? "bg-red-500/20" : "bg-primary/15"
+      )} 
+      style={{ background: 'radial-gradient(circle, hsla(var(--primary), 0.25) 0%, transparent 75%)' }} />
 
-      {/* 2. NUBE DE PARTÍCULAS (CUERPO CENTRAL) */}
+      {/* 2. NUBE DE PARTÍCULAS (CUERPO ESFÉRICO) */}
       <div className={cn(
         "relative w-[400px] h-[400px] flex items-center justify-center transition-transform duration-700",
         state === 'listening' ? "scale-110" : "scale-100",
         state === 'processing' && "animate-pulse"
       )}>
         {mounted && !isParticlesDisabled && (
-          <div className="absolute inset-0">
+          <div className="absolute inset-0 rounded-full overflow-hidden">
             {particles.map((p) => (
               <div 
                 key={p.id}
-                className="absolute rounded-full bg-primary/80 blur-[0.5px]"
+                className={cn(
+                  "absolute rounded-full blur-[0.5px] transition-colors duration-500",
+                  state === 'listening' ? "bg-red-400" : "bg-primary"
+                )}
                 style={{
                   width: p.size,
                   height: p.size,
                   left: `calc(50% + ${p.x}px)`,
                   top: `calc(50% + ${p.y}px)`,
                   opacity: p.opacity,
-                  animation: `float-chaos ${state === 'processing' ? p.duration / 3 : p.duration}s linear infinite`,
+                  animation: `float-organic ${state === 'processing' ? p.duration / 3 : p.duration}s ease-in-out infinite`,
                   animationDelay: `${p.delay}s`
                 }}
               />
@@ -66,40 +81,34 @@ export function OrbitalHUD({ state, isParticlesDisabled }: OrbitalHUDProps) {
 
         {/* 3. NÚCLEO DE SINGULARIDAD (CENTRO) */}
         <div className={cn(
-          "relative w-24 h-24 rounded-full flex items-center justify-center",
-          "bg-white shadow-[0_0_80px_hsla(var(--primary),0.8),_0_0_120px_white]",
-          state === 'listening' && "bg-red-500 shadow-[0_0_80px_red]",
-          state === 'processing' && "animate-ping"
+          "relative w-20 h-20 rounded-full flex items-center justify-center transition-all duration-500",
+          "bg-white shadow-[0_0_60px_hsla(var(--primary),0.8),_0_0_100px_white]",
+          state === 'listening' && "bg-red-500 shadow-[0_0_80px_red,0_0_120px_red]",
+          state === 'processing' && "animate-ping opacity-80"
         )}>
-          <div className="w-full h-full rounded-full animate-pulse opacity-50 bg-white blur-xl" />
+          <div className="w-full h-full rounded-full animate-pulse opacity-40 bg-white blur-xl" />
         </div>
       </div>
 
-      {/* TEXTO TÉCNICO CERCANO */}
-      <div className="absolute top-0 flex flex-col items-center gap-1 w-full">
-        <div className="flex items-center gap-2 text-primary font-headline font-bold text-xs tracking-[0.5em] uppercase">
-          <div className="size-2 rounded-full bg-primary animate-pulse shadow-[0_0_10px_hsl(var(--primary))]" />
-          • A.A.A.A.E.E. – ABST & AUTHOR VOST SCROLLERENT SYSTEM
-        </div>
-        <div className="text-[8px] text-muted-foreground/40 font-code tracking-[0.3em] uppercase">
-          REEPTIVE · WHILE GMG OBF BOMOHED IN 2 DOVIIS
-        </div>
-      </div>
-
-      <div className="mt-20 flex flex-col items-center gap-2">
-         <div className="text-secondary font-code text-[10px] tracking-[0.8em] uppercase opacity-60">
-           NÚCLEO NEURAL: {state === 'idle' ? 'STANDBY' : state === 'listening' ? 'CAPTURA_VOZ' : 'PROCESANDO_DATA'}
+      {/* INDICADOR DE ESTADO INFERIOR */}
+      <div className="mt-24 flex flex-col items-center gap-3">
+         <div className={cn(
+           "font-code text-[10px] tracking-[0.8em] uppercase transition-colors duration-500",
+           state === 'listening' ? "text-red-500" : "text-secondary/60"
+         )}>
+           {state === 'idle' ? 'STANDBY' : state === 'listening' ? 'CAPTURA_ACTIVA' : 'PROCESANDO_NÚCLEO'}
          </div>
-         <div className="w-32 h-px bg-gradient-to-r from-transparent via-primary/40 to-transparent" />
+         <div className={cn(
+           "w-48 h-px bg-gradient-to-r from-transparent to-transparent transition-all duration-500",
+           state === 'listening' ? "via-red-500/50" : "via-primary/30"
+         )} />
       </div>
 
       <style jsx>{`
-        @keyframes float-chaos {
-          0% { transform: translate(0, 0); }
-          25% { transform: translate(15px, -15px); }
-          50% { transform: translate(-10px, 25px); }
-          75% { transform: translate(-20px, -10px); }
-          100% { transform: translate(0, 0); }
+        @keyframes float-organic {
+          0%, 100% { transform: translate(0, 0) scale(1); }
+          33% { transform: translate(12px, -8px) scale(1.2); }
+          66% { transform: translate(-8px, 12px) scale(0.8); }
         }
       `}</style>
     </div>
