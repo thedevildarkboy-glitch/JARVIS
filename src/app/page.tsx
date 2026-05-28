@@ -10,6 +10,7 @@ import { ConnectionsDashboard } from "@/components/AetherCore/ConnectionsDashboa
 import { ThreatMatrix } from "@/components/AetherCore/ThreatMatrix";
 import { SystemLogs } from "@/components/AetherCore/SystemLogs";
 import { CommandInput } from "@/components/AetherCore/CommandInput";
+import { DynamicWindowManager } from "@/components/AetherCore/DynamicWindowManager";
 import { aiCommandInterpretation } from "@/ai/flows/ai-command-interpretation";
 import { useTelemetry } from "@/hooks/use-telemetry";
 import { cn } from "@/lib/utils";
@@ -26,6 +27,13 @@ export interface EphemeralMessage {
   type: 'user' | 'ai';
   timestamp: number;
 }
+
+export type SpawnedWindows = {
+  tasks: boolean;
+  weather: boolean;
+  process: boolean;
+  media: boolean;
+};
 
 export default function AlterCoreApp() {
   const { toast } = useToast();
@@ -49,6 +57,14 @@ export default function AlterCoreApp() {
   const [sessionTime, setSessionTime] = useState("00h : 00m : 00s");
 
   const [ephemeralMessages, setEphemeralMessages] = useState<EphemeralMessage[]>([]);
+  
+  // Dynamic Windows State
+  const [spawnedWindows, setSpawnedWindows] = useState<SpawnedWindows>({
+    tasks: false,
+    weather: false,
+    process: false,
+    media: false
+  });
 
   const { battery, ping, fps } = useTelemetry();
 
@@ -126,9 +142,28 @@ export default function AlterCoreApp() {
   };
 
   const handleCommand = async (command: string) => {
+    const cmd = command.toLowerCase();
     addLog(command, "user");
     addEphemeralMessage(command, 'user');
     setOrbState("processing");
+
+    // Intent-Based UI Detection
+    if (/tarea|notion|calendario/.test(cmd)) setSpawnedWindows(p => ({...p, tasks: true}));
+    if (/tiempo|clima|temperatura/.test(cmd)) setSpawnedWindows(p => ({...p, weather: true}));
+    if (/envia|correo|email|telegram/.test(cmd)) setSpawnedWindows(p => ({...p, process: true}));
+    if (/youtube|spotify|musica/.test(cmd)) setSpawnedWindows(p => ({...p, media: true}));
+    if (/cierra/.test(cmd)) {
+      if (/clima|tiempo/.test(cmd)) setSpawnedWindows(p => ({...p, weather: false}));
+      if (/tarea|calendario/.test(cmd)) setSpawnedWindows(p => ({...p, tasks: false}));
+      if (/musica|reproductor/.test(cmd)) setSpawnedWindows(p => ({...p, media: false}));
+      if (/todo/.test(cmd)) setSpawnedWindows({ tasks: false, weather: false, process: false, media: false });
+    }
+    if (/optimiza|revisa|diagnóstico|sistema/.test(cmd)) {
+      setActivePanel('tools');
+      setOrbState("idle");
+      return;
+    }
+
     try {
       const interpretation = await aiCommandInterpretation({ command });
       if (interpretation.action === 'navigate' && interpretation.panelName) {
@@ -172,12 +207,16 @@ export default function AlterCoreApp() {
     setLogs([]);
   };
 
+  const closeWindow = (name: keyof SpawnedWindows) => {
+    setSpawnedWindows(p => ({ ...p, [name]: false }));
+  };
+
   if (!mounted) return <div className="h-screen w-full bg-[#050308]" />;
 
   return (
     <div 
       className={cn(
-        "relative flex h-screen w-full tech-bg overflow-hidden text-foreground font-body transition-colors duration-500",
+        "relative flex h-screen w-full tech-bg overflow-hidden text-foreground font-body transition-all duration-500",
         isCRTActive && "scanlines"
       )}
       data-theme={theme}
@@ -197,7 +236,11 @@ export default function AlterCoreApp() {
         onVpnToggle={handleVpnToggle}
       />
 
-      <main className="flex-1 flex flex-col relative z-10 p-4 gap-4 overflow-hidden">
+      <main className={cn(
+        "flex-1 flex flex-col relative z-10 p-4 gap-4 overflow-hidden transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]",
+        spawnedWindows.tasks && "pr-[340px]",
+        spawnedWindows.weather && "pl-[340px]"
+      )}>
         <header className="h-14 glass-panel flex items-center justify-between px-8 border border-white/5 bg-black/40 rounded-sm shrink-0">
           <div className="flex items-center gap-4 text-[10px] tracking-[0.4em] uppercase text-primary font-headline animate-pulse">
             <Zap className="size-3 fill-primary" />
@@ -216,7 +259,7 @@ export default function AlterCoreApp() {
           </div>
         </header>
 
-        {/* HUD DE TRANSCRIPCIÓN EFÍMERA GLOBAL - POSICIONADO ENTRE EL ORBE Y EL CHAT BAR */}
+        {/* HUD DE TRANSCRIPCIÓN EFÍMERA GLOBAL */}
         {activePanel === 'voice' && (
           <div className="absolute inset-x-0 bottom-[160px] pointer-events-none z-[110] flex flex-col justify-end px-8 max-w-4xl mx-auto overflow-visible">
             <div className="flex flex-col-reverse gap-6 overflow-visible">
@@ -302,12 +345,15 @@ export default function AlterCoreApp() {
               onListeningStart={() => setOrbState('listening')}
               onListeningEnd={() => setOrbState('idle')}
               onSilence={handleSilence}
-              onInterimResult={(text) => {
-                // Podríamos mostrar esto en el HUD efímero si quisiéramos tiempo real
-              }}
             />
           </div>
         )}
+
+        {/* Dynamic Window Manager */}
+        <DynamicWindowManager 
+          windows={spawnedWindows} 
+          onClose={closeWindow} 
+        />
       </main>
       <Toaster />
     </div>
