@@ -26,6 +26,87 @@ const ALTERCORE_ENV = {
   N8N_CORE_URL: "https://n8n.instance.com/webhook/altercore"
 };
 
+// ==========================================
+// ALTERCORE // ESCUDO DE SEGURIDAD EN INPUTS
+// ==========================================
+
+export interface InterfazComandoSanitizado {
+  rawPrompt: string;      // El texto original limpio
+  comandoDetectado: string; // El disparador (ej: 'YOUTUBE_PLAY', 'NAVIGATE', 'NONE')
+  parametroExtraido: string; // Lo que va a buscar (la canción, la web, el lugar)
+  timestamp: string;      // Registro temporal de seguridad
+}
+
+/**
+ * Filtro de Seguridad Avanzado para la Entrada de Comandos de ALTERCORE
+ */
+function sanitizarEntradaCore(inputRaw: string): InterfazComandoSanitizado {
+  // 1. Capa de Limpieza Absoluta (Elimina etiquetas HTML, scripts e inyecciones básicas)
+  let textoLimpio = inputRaw
+    .replace(/<[^>]*>/g, '') // Elimina HTML
+    .replace(/[\\`$]/g, '')  // Puga caracteres de escape peligrosos de terminal
+    .trim();
+
+  // Inicialización del objeto de salida seguro
+  const payload: InterfazComandoSanitizado = {
+    rawPrompt: textoLimpio,
+    comandoDetectado: 'NONE',
+    parametroExtraido: '',
+    timestamp: new Date().toISOString()
+  };
+
+  // 2. Capa de Extracción por Matriz Regex (Detección de Intenciones de Nivel Dios)
+  const matrizIntenciones = [
+    {
+      id: 'INTERFACE_PURGE',
+      regex: /^cierra\s+todo$|^limpia\s+interfaz$|^clear$/i
+    },
+    {
+      id: 'YOUTUBE_PLAY',
+      regex: /(?:reproduce|pon|busca)\s+en\s+youtube\s+(.+)/i
+    },
+    {
+      id: 'YOUTUBE_OPEN',
+      regex: /^open\s+youtube$|^abre\s+youtube$/i
+    },
+    {
+      id: 'SPOTIFY_PLAY',
+      regex: /(?:reproduce|pon|escuchar)\s+en\s+spotify\s+(.+)/i
+    },
+    {
+      id: 'SPOTIFY_OPEN',
+      regex: /^open\s+spotify$|^abre\s+spotify$/i
+    },
+    {
+      id: 'BROWSER_NAVIGATE',
+      regex: /(?:navega\s+a|abre\s+la\s+web|busca\s+en\s+la\s+web)\s+(.+)/i
+    },
+    {
+      id: 'MAP_TACTICAL',
+      regex: /(?:mapa\s+de|localiza|donde\s+esta)\s+(.+)/i
+    },
+    {
+      id: 'GMAIL_OPEN',
+      regex: /^gmail$|^abre\s+gmail$|^revisa\s+mis\s+correos$/i
+    }
+  ];
+
+  // Evaluar el texto frente a la matriz táctica
+  for (const intencion of matrizIntenciones) {
+    const coincidencia = textoLimpio.match(intencion.regex);
+    if (coincidencia) {
+      payload.comandoDetectado = intencion.id;
+      // Si la regex capturó un grupo (el parámetro), lo extraemos y limpiamos
+      if (coincidencia[1]) {
+        payload.parametroExtraido = coincidencia[1].trim();
+      }
+      break; // Intención blindada, salimos del bucle
+    }
+  }
+
+  return payload;
+}
+
 export type OrbState = "idle" | "listening" | "processing";
 export type PanelType = 'voice' | 'connections' | 'logs' | 'tools' | 'settings';
 export type N8nStatus = 'connected' | 'linking' | 'disconnected';
@@ -163,7 +244,6 @@ export default function AlterCoreApp() {
       return;
     }
 
-    // Estructura lista para futura API de Piper
     try {
       const utterance = new SpeechSynthesisUtterance(text);
       utterance.pitch = voicePitch;
@@ -185,45 +265,71 @@ export default function AlterCoreApp() {
    * PROCESADOR DE COMANDOS ASÍNCRONO (OLLAMA READY)
    */
   const handleCommand = async (command: string) => {
-    const cmd = command.toLowerCase();
-    addLog(command, "user");
-    addEphemeralMessage(command, 'user');
+    const verificado = sanitizarEntradaCore(command);
+    console.log("🛡️ [ALTERCORE_SECURITY] Payload Validado:", verificado);
+
+    addLog(verificado.rawPrompt, "user");
+    addEphemeralMessage(verificado.rawPrompt, 'user');
     setOrbState("processing");
 
-    // LÓGICA DE PURGA RÁPIDA
-    if (/cierra todo|limpia interfaz/.test(cmd)) {
-      setSpawnedWindows({
-        tasks: { ...spawnedWindows.tasks, active: false },
-        weather: { ...spawnedWindows.weather, active: false },
-        process: { ...spawnedWindows.process, active: false },
-        media: { ...spawnedWindows.media, active: false },
-        youtube: { ...spawnedWindows.youtube, active: false },
-        spotify: { ...spawnedWindows.spotify, active: false },
-        browser: { ...spawnedWindows.browser, active: false },
-        map: { ...spawnedWindows.map, active: false },
-        gmail: { ...spawnedWindows.gmail, active: false },
-        calendar: { ...spawnedWindows.calendar, active: false },
-        notion: { ...spawnedWindows.notion, active: false }
-      });
-      addLog("PURGA GLOBAL EJECUTADA", "warn");
-      setOrbState("idle");
-      return;
-    }
+    // LÓGICA DE INTENCIONES DETECTADAS POR EL ESCUDO
+    switch (verificado.comandoDetectado) {
+      case 'INTERFACE_PURGE':
+        setSpawnedWindows({
+          tasks: { active: false, isMaximized: false, opacity: 60 },
+          weather: { active: false, isMaximized: false, opacity: 60 },
+          process: { active: false, isMaximized: false, opacity: 80 },
+          media: { active: false, isMaximized: false, opacity: 60 },
+          youtube: { active: false, isMaximized: false, opacity: 60, url: "" },
+          spotify: { active: false, isMaximized: false, opacity: 60, url: "" },
+          browser: { active: false, isMaximized: false, opacity: 60, url: "" },
+          map: { active: false, isMaximized: false, opacity: 60, query: "" },
+          gmail: { active: false, isMaximized: false, opacity: 60, url: "" },
+          calendar: { active: false, isMaximized: false, opacity: 60 },
+          notion: { active: false, isMaximized: false, opacity: 60 }
+        });
+        addLog("PURGA GLOBAL EJECUTADA", "warn");
+        setOrbState("idle");
+        return;
 
-    // COMANDOS DE NAVEGACIÓN DIRECTA
-    if (/navegador|busca en la web (.+)/.test(cmd)) {
-      const match = cmd.match(/busca en la web (.+)/);
-      const url = match ? `https://duckduckgo.com/?q=${encodeURIComponent(match[1])}` : "https://duckduckgo.com";
-      setSpawnedWindows(p => ({...p, browser: { ...p.browser, active: true, url }}));
-    }
+      case 'YOUTUBE_PLAY':
+        const ytPlayUrl = `https://www.youtube.com/embed?autoplay=1&listType=search&list=${encodeURIComponent(verificado.parametroExtraido)}`;
+        setSpawnedWindows(p => ({...p, youtube: { ...p.youtube, active: true, url: ytPlayUrl }}));
+        setOrbState("idle");
+        return;
 
-    if (/gmail|revisa mis correos/.test(cmd)) {
-      setSpawnedWindows(p => ({...p, gmail: { ...p.gmail, active: true, url: "https://mail.google.com" }}));
-    }
+      case 'YOUTUBE_OPEN':
+        setSpawnedWindows(p => ({...p, youtube: { ...p.youtube, active: true, url: "https://www.youtube.com" }}));
+        setOrbState("idle");
+        return;
 
-    if (/mapa de (.+)|localiza (.+)/.test(cmd)) {
-      const match = cmd.match(/mapa de (.+)|localiza (.+)/);
-      setSpawnedWindows(p => ({...p, map: { ...p.map, active: true, query: match ? (match[1] || match[2]) : "" }}));
+      case 'SPOTIFY_PLAY':
+        // Aquí se conectaría con la API de n8n para buscar el ID en el futuro
+        const spotPlayUrl = `https://open.spotify.com/embed/search/${encodeURIComponent(verificado.parametroExtraido)}?utm_source=generator&theme=0`;
+        setSpawnedWindows(p => ({...p, spotify: { ...p.spotify, active: true, url: spotPlayUrl }}));
+        setOrbState("idle");
+        return;
+
+      case 'SPOTIFY_OPEN':
+        setSpawnedWindows(p => ({...p, spotify: { ...p.spotify, active: true, url: "https://open.spotify.com" }}));
+        setOrbState("idle");
+        return;
+
+      case 'BROWSER_NAVIGATE':
+        const webUrl = verificado.parametroExtraido ? `https://duckduckgo.com/?q=${encodeURIComponent(verificado.parametroExtraido)}` : "https://duckduckgo.com";
+        setSpawnedWindows(p => ({...p, browser: { ...p.browser, active: true, url: webUrl }}));
+        setOrbState("idle");
+        return;
+
+      case 'MAP_TACTICAL':
+        setSpawnedWindows(p => ({...p, map: { ...p.map, active: true, query: verificado.parametroExtraido }}));
+        setOrbState("idle");
+        return;
+
+      case 'GMAIL_OPEN':
+        setSpawnedWindows(p => ({...p, gmail: { ...p.gmail, active: true, url: "https://mail.google.com" }}));
+        setOrbState("idle");
+        return;
     }
 
     // INTENTO DE COMUNICACIÓN CON N8N LOCAL (OLLAMA)
@@ -232,7 +338,7 @@ export default function AlterCoreApp() {
         const response = await fetch(n8nUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ command, timestamp: Date.now() })
+          body: JSON.stringify(verificado)
         });
         
         if (response.ok) {
@@ -249,7 +355,7 @@ export default function AlterCoreApp() {
 
     // FALLBACK A GENKIT (CLOUD INTERPRETATION)
     try {
-      const interpretation = await aiCommandInterpretation({ command });
+      const interpretation = await aiCommandInterpretation({ command: verificado.rawPrompt });
       if (interpretation.action === 'navigate' && interpretation.panelName) {
         const panel = interpretation.panelName === 'status' ? 'connections' : interpretation.panelName;
         setActivePanel(panel as PanelType);
