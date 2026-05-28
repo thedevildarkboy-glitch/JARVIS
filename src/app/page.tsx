@@ -155,7 +155,7 @@ export default function AlterCoreApp() {
     addEphemeralMessage(command, 'user');
     setOrbState("processing");
 
-    // Intent-Based UI Detection - Multimedia e Inyección
+    // Intent-Based UI Detection
     if (/abre youtube|pon video/.test(cmd)) setSpawnedWindows(p => ({...p, youtube: true}));
     if (/abre spotify|pon musica/.test(cmd)) setSpawnedWindows(p => ({...p, spotify: true}));
     
@@ -342,7 +342,7 @@ export default function AlterCoreApp() {
             activePanel !== 'connections' && "opacity-0 translate-y-10 pointer-events-none absolute inset-0",
             activePanel === 'connections' && "opacity-100 translate-y-0 relative"
           )}>
-            <ConnectionsDashboard />
+            <ConnectionsDashboard onLogAdd={addLog} onN8nStatusUpdate={setN8nStatus} />
           </div>
 
           <div className={cn(
