@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { ShieldCheck, ShieldAlert, Wifi, Zap, AlertTriangle, Workflow } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useToast } from "@/hooks/use-toast";
 
 interface ThreatMatrixProps {
   fps: number;
@@ -10,8 +11,9 @@ interface ThreatMatrixProps {
 
 export function ThreatMatrix({ fps }: ThreatMatrixProps) {
   const [selectedThreat, setSelectedThreat] = useState<number | null>(null);
-  const [diagnosticData, setDiagnosticData] = useState<{ id: string, timestamp: number } | null>(null);
+  const [diagnosticData, setDiagnosticData] = useState<{ id: string, timestamp: number, resolved?: boolean } | null>(null);
   const [isScanning, setIsScanning] = useState(false);
+  const { toast } = useToast();
 
   useEffect(() => {
     if (selectedThreat) {
@@ -22,13 +24,28 @@ export function ThreatMatrix({ fps }: ThreatMatrixProps) {
         setIsScanning(false);
         setDiagnosticData({
           id: Math.random().toString(16).slice(2, 10).toUpperCase(),
-          timestamp: Date.now()
+          timestamp: Date.now(),
+          resolved: false
         });
       }, 2000);
       
       return () => clearTimeout(timer);
     }
   }, [selectedThreat]);
+
+  const handleAction = () => {
+    if (!selectedThreat || !diagnosticData) return;
+    
+    setIsScanning(true);
+    setTimeout(() => {
+      setIsScanning(false);
+      setDiagnosticData(prev => prev ? { ...prev, resolved: true } : null);
+      toast({
+        title: "Protocolo Ejecutado",
+        description: `Se ha completado la acción correctiva para ${threats.find(t => t.id === selectedThreat)?.title}`,
+      });
+    }, 1500);
+  };
 
   const threats = [
     {
@@ -72,7 +89,7 @@ export function ThreatMatrix({ fps }: ThreatMatrixProps) {
             onClick={() => setSelectedThreat(threat.id)}
             className={cn(
               "p-4 glass-panel border flex flex-col items-center text-center gap-3 transition-all hover:scale-105",
-              selectedThreat === threat.id ? "border-primary" : "border-white/5",
+              selectedThreat === threat.id ? "border-primary bg-primary/5" : "border-white/5",
               threat.status === 'secure' ? "hover:border-secondary/40" : 
               threat.status === 'warning' ? "hover:border-yellow-500/40" : "hover:border-destructive/40"
             )}
@@ -96,7 +113,7 @@ export function ThreatMatrix({ fps }: ThreatMatrixProps) {
         ))}
       </div>
 
-      <div className="flex-1 glass-panel p-10 relative overflow-hidden neon-border-gradient">
+      <div className="flex-1 glass-panel p-10 relative overflow-hidden neon-border-gradient bg-black/20">
         {isScanning && <div className="laser-scan" />}
         
         {selectedThreat ? (
@@ -107,9 +124,16 @@ export function ThreatMatrix({ fps }: ThreatMatrixProps) {
             {!isScanning && diagnosticData && (
               <>
                 <div className="space-y-6">
-                  <h2 className="text-2xl font-headline tracking-[0.2em] uppercase text-primary">
-                    DIAGNÓSTICO // {currentThreat?.title}
-                  </h2>
+                  <div className="flex justify-between items-start">
+                    <h2 className="text-2xl font-headline tracking-[0.2em] uppercase text-primary">
+                      DIAGNÓSTICO // {currentThreat?.title}
+                    </h2>
+                    {diagnosticData.resolved && (
+                      <div className="text-[8px] font-bold bg-secondary/20 text-secondary px-2 py-1 border border-secondary/50 uppercase tracking-widest">
+                        ESTADO: CORREGIDO
+                      </div>
+                    )}
+                  </div>
                   <p className="text-sm text-muted-foreground leading-relaxed max-w-2xl">
                     {currentThreat?.desc}
                   </p>
@@ -122,16 +146,35 @@ export function ThreatMatrix({ fps }: ThreatMatrixProps) {
                       <span>ESTAMPA_TIEMPO:</span> 
                       <span>{new Date(diagnosticData.timestamp).toLocaleString()}</span>
                     </div>
+                    <div className="flex justify-between">
+                      <span>INTEGRIDAD:</span> 
+                      <span className={cn(diagnosticData.resolved ? "text-secondary" : "text-destructive")}>
+                        {diagnosticData.resolved ? "100.0%" : "72.4% (CRÍTICO)"}
+                      </span>
+                    </div>
                   </div>
                 </div>
-                <button className="w-full py-4 bg-primary text-primary-foreground text-xs uppercase tracking-[0.4em] font-bold hover:brightness-110 transition-all">
-                  EJECUTAR: {currentThreat?.action}
-                </button>
+                {!diagnosticData.resolved && (
+                  <button 
+                    onClick={handleAction}
+                    className="w-full py-4 bg-primary text-primary-foreground text-xs uppercase tracking-[0.4em] font-bold hover:brightness-110 transition-all shadow-[0_0_20px_hsla(var(--primary),0.3)]"
+                  >
+                    EJECUTAR: {currentThreat?.action}
+                  </button>
+                )}
+                {diagnosticData.resolved && (
+                  <button 
+                    disabled
+                    className="w-full py-4 bg-white/5 text-muted-foreground text-xs uppercase tracking-[0.4em] font-bold border border-white/10 opacity-50 cursor-not-allowed"
+                  >
+                    ACCIÓN_COMPLETADA
+                  </button>
+                )}
               </>
             )}
             {isScanning && (
               <div className="h-full flex flex-col items-center justify-center text-primary font-headline tracking-[1em] animate-pulse">
-                ESCANEO EN CURSO...
+                PROCESANDO VECTORES...
               </div>
             )}
           </div>

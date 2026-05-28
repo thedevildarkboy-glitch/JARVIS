@@ -1,8 +1,7 @@
-
 "use client";
 
-import React, { useState, useEffect, useCallback, useMemo } from "react";
-import { Clock, Calendar, Zap, ShieldCheck, Wifi } from "lucide-react";
+import React, { useState, useEffect, useCallback } from "react";
+import { Zap } from "lucide-react";
 import { OrbitalHUD } from "@/components/AetherCore/OrbitalHUD";
 import { Sidebar } from "@/components/AetherCore/Sidebar";
 import { CoreConfig } from "@/components/AetherCore/CoreConfig";
@@ -13,6 +12,7 @@ import { CommandInput } from "@/components/AetherCore/CommandInput";
 import { aiCommandInterpretation } from "@/ai/flows/ai-command-interpretation";
 import { useTelemetry } from "@/hooks/use-telemetry";
 import { cn } from "@/lib/utils";
+import { Toaster } from "@/components/ui/toaster";
 
 export type OrbState = "idle" | "listening" | "processing";
 export type PanelType = 'voice' | 'status' | 'logs' | 'tools' | 'settings';
@@ -122,27 +122,34 @@ export default function AlterCoreApp() {
     }
   };
 
-  if (!mounted) return <div className="h-screen w-full bg-background" />;
+  if (!mounted) return <div className="h-screen w-full bg-[#050308]" />;
 
   return (
     <div 
       className={cn(
-        "relative flex h-screen w-full bg-[#050308] overflow-hidden text-foreground font-body",
+        "relative flex h-screen w-full bg-[#050308] overflow-hidden text-foreground font-body tech-bg",
         isCRTActive && "scanlines"
       )}
       data-theme={theme}
     >
+      {/* Background Glows */}
+      <div className="absolute inset-0 z-0 pointer-events-none overflow-hidden">
+         <div className="absolute -top-[20%] -left-[10%] w-[60%] h-[60%] bg-primary/10 blur-[120px] rounded-full" />
+         <div className="absolute -bottom-[20%] -right-[10%] w-[50%] h-[50%] bg-secondary/5 blur-[100px] rounded-full" />
+      </div>
+
       <Sidebar 
         activePanel={activePanel} 
         setActivePanel={setActivePanel} 
         sessionTime={sessionTime}
         battery={battery}
+        ping={ping}
         isEncrypted={isQuantumEncrypted}
         n8nStatus={n8nStatus}
       />
 
       <main className="flex-1 flex flex-col relative z-10 overflow-hidden">
-        <header className="h-16 glass-panel flex items-center justify-between px-10 border-b border-white/5">
+        <header className="h-16 glass-panel flex items-center justify-between px-10 border-b border-white/5 bg-black/20">
           <div className="flex items-center gap-6">
             <div className={cn(
               "text-[10px] font-headline tracking-[0.4em] uppercase text-primary transition-all flex items-center gap-2",
@@ -155,18 +162,12 @@ export default function AlterCoreApp() {
           
           <div className="flex gap-10 items-center font-code text-[11px] tracking-[0.2em] text-muted-foreground">
             <div className="flex items-center gap-2">
-              <span className="text-[9px] opacity-40">TIME:</span>
-              <span className="text-primary font-bold">[ {currentTime} ]</span>
+              <span className="text-[9px] opacity-40 uppercase">Sincronización:</span>
+              <span className="text-primary font-bold tracking-[0.3em]">[ {currentTime} ]</span>
             </div>
             <div className="flex items-center gap-2">
-              <span className="text-[9px] opacity-40">DATE:</span>
+              <span className="text-[9px] opacity-40 uppercase">Calendario:</span>
               <span>[ {currentDate} ]</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="text-[9px] opacity-40">PING:</span>
-              <span className={cn(ping > 150 ? "text-destructive" : "text-secondary")}>
-                [ {ping}MS ]
-              </span>
             </div>
           </div>
         </header>
@@ -211,7 +212,7 @@ export default function AlterCoreApp() {
             )}
 
             {activePanel === 'logs' && (
-              <div className="w-full h-full glass-panel p-4 rounded-sm neon-border-gradient">
+              <div className="w-full h-full glass-panel p-4 rounded-sm neon-border-gradient overflow-hidden">
                 <SystemLogs logs={logs} />
               </div>
             )}
@@ -220,7 +221,7 @@ export default function AlterCoreApp() {
 
         {activePanel === 'voice' && (
           <div className="h-32 px-10 pb-8 animate-in slide-in-from-bottom-10 duration-500">
-            <div className="h-full glass-panel border border-primary/20 p-1">
+            <div className="h-full glass-panel border border-primary/20 p-1 bg-black/40">
               <CommandInput 
                 onCommand={handleCommand} 
                 isProcessing={orbState === 'processing'}
@@ -231,6 +232,7 @@ export default function AlterCoreApp() {
           </div>
         )}
       </main>
+      <Toaster />
     </div>
   );
 }

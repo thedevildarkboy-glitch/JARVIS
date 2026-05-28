@@ -28,13 +28,6 @@
     --background: 230 50% 5%;
   }
 
-  [data-theme="stealth"] {
-    --primary: 0 0% 70%;
-    --secondary: 0 0% 30%;
-    --accent: 0 0% 50%;
-    --background: 0 0% 5%;
-  }
-
   [data-theme="volcanic"] {
     --primary: 15 100% 55%;
     --secondary: 0 100% 50%;
@@ -119,5 +112,13 @@
     0%, 100% { top: 0%; opacity: 0; }
     10%, 90% { opacity: 1; }
     50% { top: 100%; }
+  }
+
+  .tech-bg {
+    background-image: 
+      radial-gradient(circle at 50% 50%, hsla(var(--primary), 0.05) 0%, transparent 60%),
+      linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+    background-size: 100% 100%, 40px 40px, 40px 40px;
   }
 }
