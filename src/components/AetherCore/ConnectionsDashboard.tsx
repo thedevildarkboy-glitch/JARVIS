@@ -41,7 +41,7 @@ interface ConnectionCardProps {
 const ConnectionCard = ({ id, title, icon: Icon, color, isConnected, onConnect, onDisconnect, children }: ConnectionCardProps) => {
   return (
     <div className={cn(
-      "glass-panel flex flex-col border border-white/10 transition-all duration-700 group relative overflow-hidden rounded-[24px] bg-[#0A0618]/45 backdrop-blur-[14px] h-[380px]",
+      "glass-panel flex flex-col border border-white/10 transition-all duration-700 group relative overflow-hidden rounded-[24px] bg-[#0A0618]/45 backdrop-blur-[14px] h-[300px]",
       isConnected ? "opacity-100" : "opacity-90"
     )}>
       {/* INDICADOR LED PERIMETRAL */}
@@ -51,15 +51,15 @@ const ConnectionCard = ({ id, title, icon: Icon, color, isConnected, onConnect, 
       )} />
 
       {/* HEADER */}
-      <div className="flex justify-between items-center border-b border-white/5 p-5 shrink-0 bg-black/30 z-10">
-        <div className="flex flex-col gap-1">
-          <h3 className={cn("text-[10px] font-headline tracking-[0.4em] uppercase flex items-center gap-2", isConnected ? `text-${color}` : "text-muted-foreground/60")}>
-            <Icon className="size-4 shrink-0" /> {title}
+      <div className="flex justify-between items-center border-b border-white/5 p-4 shrink-0 bg-black/30 z-10">
+        <div className="flex flex-col gap-0.5">
+          <h3 className={cn("text-[9px] font-headline tracking-[0.4em] uppercase flex items-center gap-2", isConnected ? `text-${color}` : "text-muted-foreground/60")}>
+            <Icon className="size-3.5 shrink-0" /> {title}
           </h3>
-          <div className="flex items-center gap-2">
-            <div className={cn("size-1.5 rounded-full", isConnected ? "bg-secondary animate-pulse" : "bg-red-500/40")} />
-            <span className="text-[7px] uppercase tracking-widest text-muted-foreground/40 font-code">
-              {isConnected ? "NODO_ACTIVO" : "REQUIERE_AUTORIZACIÓN"}
+          <div className="flex items-center gap-1.5">
+            <div className={cn("size-1 rounded-full", isConnected ? "bg-secondary animate-pulse" : "bg-red-500/40")} />
+            <span className="text-[6px] uppercase tracking-widest text-muted-foreground/40 font-code">
+              {isConnected ? "NODO_ACTIVO" : "REQUIERE_ACCESO"}
             </span>
           </div>
         </div>
@@ -68,13 +68,13 @@ const ConnectionCard = ({ id, title, icon: Icon, color, isConnected, onConnect, 
           size="icon" 
           onClick={isConnected ? onDisconnect : onConnect}
           className={cn(
-            "size-9 rounded-xl border transition-all duration-300",
+            "size-8 rounded-lg border transition-all duration-300",
             isConnected 
               ? "bg-red-500/10 border-red-500/30 text-red-500 hover:bg-red-500 hover:text-white" 
               : "bg-primary/20 border-primary/30 text-primary hover:bg-primary/40 animate-pulse"
           )}
         >
-          {isConnected ? <Trash2 className="size-4" /> : <Link className="size-4" />}
+          {isConnected ? <Trash2 className="size-3.5" /> : <Link className="size-3.5" />}
         </Button>
       </div>
 
@@ -84,17 +84,17 @@ const ConnectionCard = ({ id, title, icon: Icon, color, isConnected, onConnect, 
           "h-full w-full transition-all duration-700",
           !isConnected && "blur-[10px] brightness-[0.4] pointer-events-none grayscale"
         )}>
-          <ScrollArea className="h-full px-5 py-4 custom-scrollbar">
+          <ScrollArea className="h-full px-4 py-3 custom-scrollbar">
             {children}
           </ScrollArea>
         </div>
         
         {!isConnected && (
-          <div className="absolute inset-0 flex items-center justify-center p-8 text-center bg-black/20 z-10">
-            <div className="space-y-3">
-              <Lock className="size-8 mx-auto text-primary/30 animate-pulse" />
-              <p className="text-[8px] uppercase tracking-[0.4em] text-primary/60 font-headline leading-relaxed">
-                AUTENTICACIÓN_PENDIENTE<br/>PARA_ACCESO_A_DATOS
+          <div className="absolute inset-0 flex items-center justify-center p-6 text-center bg-black/20 z-10">
+            <div className="space-y-2">
+              <Lock className="size-6 mx-auto text-primary/30 animate-pulse" />
+              <p className="text-[7px] uppercase tracking-[0.4em] text-primary/60 font-headline leading-relaxed">
+                AUTENTICACIÓN_PENDIENTE<br/>ACCESO_RESTRINGIDO
               </p>
             </div>
           </div>
@@ -202,8 +202,8 @@ export function ConnectionsDashboard({ onLogAdd }: { onLogAdd: (m: string, t: st
 
   return (
     <div className="w-full h-full overflow-hidden flex flex-col items-center">
-      <div className="w-full max-w-[1400px] h-full pt-2 pb-6 px-8 flex flex-col justify-center">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-6">
+      <div className="w-full max-w-7xl h-full pt-2 pb-6 px-6 flex flex-col justify-center">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-10 gap-y-4">
           
           <ConnectionCard 
             id="gmail" title="GMAIL" icon={Mail} color="primary"
@@ -211,18 +211,18 @@ export function ConnectionsDashboard({ onLogAdd }: { onLogAdd: (m: string, t: st
             onConnect={() => handleConnectRequest('gmail')}
             onDisconnect={() => saveConnection('gmail', false)}
           >
-            <div className="space-y-3">
+            <div className="space-y-2">
               {[
                 { from: "AWS_SECURITY", sub: "Alerta: Uso CPU Crítico", time: "10:24", urgent: true },
                 { from: "N8N_SYSTEM", sub: "Backup completado con éxito", time: "09:15", urgent: false },
                 { from: "GITHUB", sub: "Merge Request #92 aprobado", time: "08:45", urgent: false },
               ].map((mail, i) => (
-                <div key={i} className={cn("p-3 bg-white/5 border border-white/5 rounded-xl", mail.urgent && "border-l-2 border-l-red-500")}>
-                  <div className="flex justify-between text-[7px] mb-1 font-bold">
+                <div key={i} className={cn("p-2 bg-white/5 border border-white/5 rounded-lg", mail.urgent && "border-l-2 border-l-red-500")}>
+                  <div className="flex justify-between text-[6px] mb-0.5 font-bold">
                     <span className="text-secondary">{mail.from}</span>
                     <span className="text-muted-foreground">{mail.time}</span>
                   </div>
-                  <div className="text-[9px] text-foreground/80 uppercase tracking-tighter truncate">{mail.sub}</div>
+                  <div className="text-[8px] text-foreground/80 uppercase tracking-tighter truncate">{mail.sub}</div>
                 </div>
               ))}
             </div>
@@ -234,18 +234,18 @@ export function ConnectionsDashboard({ onLogAdd }: { onLogAdd: (m: string, t: st
             onConnect={() => handleConnectRequest('spotify')}
             onDisconnect={() => saveConnection('spotify', false)}
           >
-            <div className="flex flex-col gap-5 py-2 items-center text-center">
-              <div className="size-20 bg-green-500/10 border border-green-500/20 rounded-2xl flex items-center justify-center relative overflow-hidden">
-                <Music className="text-green-500 size-8 animate-pulse" />
+            <div className="flex flex-col gap-3 py-1 items-center text-center">
+              <div className="size-14 bg-green-500/10 border border-green-500/20 rounded-xl flex items-center justify-center relative overflow-hidden">
+                <Music className="text-green-500 size-6 animate-pulse" />
               </div>
-              <div className="space-y-1">
-                <div className="text-[10px] font-bold uppercase tracking-[0.2em]">Cyber_Pulse_Waves</div>
-                <div className="text-[8px] text-muted-foreground uppercase tracking-widest">AetherCore_Synth</div>
+              <div className="space-y-0.5">
+                <div className="text-[9px] font-bold uppercase tracking-[0.2em]">Cyber_Pulse_Waves</div>
+                <div className="text-[7px] text-muted-foreground uppercase tracking-widest">AetherCore_Synth</div>
               </div>
-              <div className="flex items-center gap-6">
-                <Button variant="ghost" size="icon" className="size-8"><SkipBack className="size-4" /></Button>
-                <Button variant="ghost" size="icon" className="size-12 bg-green-500/20 text-green-500 rounded-2xl"><Play className="size-6" /></Button>
-                <Button variant="ghost" size="icon" className="size-8"><SkipForward className="size-4" /></Button>
+              <div className="flex items-center gap-4">
+                <Button variant="ghost" size="icon" className="size-6"><SkipBack className="size-3" /></Button>
+                <Button variant="ghost" size="icon" className="size-9 bg-green-500/20 text-green-500 rounded-xl"><Play className="size-4" /></Button>
+                <Button variant="ghost" size="icon" className="size-6"><SkipForward className="size-3" /></Button>
               </div>
             </div>
           </ConnectionCard>
@@ -256,12 +256,12 @@ export function ConnectionsDashboard({ onLogAdd }: { onLogAdd: (m: string, t: st
             onConnect={() => handleConnectRequest('youtube')}
             onDisconnect={() => saveConnection('youtube', false)}
           >
-            <div className="space-y-4">
-              <div className="aspect-video w-full rounded-2xl bg-black/60 border border-white/5 flex items-center justify-center overflow-hidden relative">
-                <Youtube className="size-10 text-red-500 opacity-40" />
+            <div className="space-y-3">
+              <div className="aspect-video w-full rounded-xl bg-black/60 border border-white/5 flex items-center justify-center overflow-hidden relative">
+                <Youtube className="size-8 text-red-500 opacity-40" />
                 <div className="absolute inset-0 bg-gradient-to-t from-red-500/10 to-transparent" />
               </div>
-              <div className="text-[9px] font-bold uppercase tracking-[0.2em] text-center">CANAL_SECUNDARIO_SINCRONIZADO</div>
+              <div className="text-[8px] font-bold uppercase tracking-[0.2em] text-center">CANAL_SINC_ACTIVO</div>
             </div>
           </ConnectionCard>
 
@@ -271,14 +271,14 @@ export function ConnectionsDashboard({ onLogAdd }: { onLogAdd: (m: string, t: st
             onConnect={() => handleConnectRequest('telegram')}
             onDisconnect={() => saveConnection('telegram', false)}
           >
-            <div className="space-y-3 font-code">
+            <div className="space-y-2 font-code">
               {[
                 { user: "ADMIN", msg: "Acceso raíz concedido.", time: "2m" },
                 { user: "IA", msg: "Sistemas nominales en sector 7.", time: "5m" },
               ].map((msg, i) => (
-                <div key={i} className="flex flex-col gap-1">
-                  <span className="text-[7px] text-sky-400 font-bold uppercase">{msg.user} // {msg.time}</span>
-                  <p className="text-[9px] text-foreground/80 bg-white/5 p-2 rounded-xl border border-white/5">{msg.msg}</p>
+                <div key={i} className="flex flex-col gap-0.5">
+                  <span className="text-[6px] text-sky-400 font-bold uppercase">{msg.user} // {msg.time}</span>
+                  <p className="text-[8px] text-foreground/80 bg-white/5 p-1.5 rounded-lg border border-white/5">{msg.msg}</p>
                 </div>
               ))}
             </div>
@@ -290,15 +290,15 @@ export function ConnectionsDashboard({ onLogAdd }: { onLogAdd: (m: string, t: st
             onConnect={() => handleConnectRequest('n8n')}
             onDisconnect={() => saveConnection('n8n', false)}
           >
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               {[
                 { name: "Global_Orchestrator", status: true },
                 { name: "Backup_Sync_Daemon", status: true },
                 { name: "Log_Parser_Service", status: false },
               ].map((flow, i) => (
-                <div key={i} className="p-3 bg-black/40 border border-white/5 rounded-xl flex items-center justify-between">
-                  <span className="text-[8px] font-code text-foreground/80 uppercase truncate">{flow.name}</span>
-                  <div className={cn("size-2 rounded-full", flow.status ? "bg-secondary animate-pulse" : "bg-muted")} />
+                <div key={i} className="p-2 bg-black/40 border border-white/5 rounded-lg flex items-center justify-between">
+                  <span className="text-[7px] font-code text-foreground/80 uppercase truncate">{flow.name}</span>
+                  <div className={cn("size-1.5 rounded-full", flow.status ? "bg-secondary animate-pulse" : "bg-muted")} />
                 </div>
               ))}
             </div>
@@ -310,17 +310,17 @@ export function ConnectionsDashboard({ onLogAdd }: { onLogAdd: (m: string, t: st
             onConnect={() => handleConnectRequest('calendar')}
             onDisconnect={() => saveConnection('calendar', false)}
           >
-            <div className="space-y-4">
-              <div className="p-3 bg-black/40 border border-white/5 rounded-2xl">
-                 <div className="text-[9px] font-bold text-blue-400 mb-3 uppercase tracking-widest">Hoy // {new Date().toLocaleDateString('es-ES')}</div>
-                 <div className="space-y-3">
-                   <div className="border-l-2 border-blue-400 pl-3">
-                     <div className="text-[8px] text-muted-foreground uppercase">14:00 - 15:30</div>
-                     <div className="text-[9px] uppercase font-bold tracking-tighter">REVISIÓN_FIREWALL_CUÁNTICO</div>
+            <div className="space-y-3">
+              <div className="p-2.5 bg-black/40 border border-white/5 rounded-xl">
+                 <div className="text-[8px] font-bold text-blue-400 mb-2 uppercase tracking-widest">Hoy // {new Date().toLocaleDateString('es-ES')}</div>
+                 <div className="space-y-2">
+                   <div className="border-l-2 border-blue-400 pl-2">
+                     <div className="text-[7px] text-muted-foreground uppercase">14:00 - 15:30</div>
+                     <div className="text-[8px] uppercase font-bold tracking-tighter">AUDITORÍA_FIREWALL</div>
                    </div>
-                   <div className="border-l-2 border-white/10 pl-3">
-                     <div className="text-[8px] text-muted-foreground uppercase">17:00 - 18:00</div>
-                     <div className="text-[9px] uppercase font-bold tracking-tighter">SYCN_NODOS_N8N</div>
+                   <div className="border-l-2 border-white/10 pl-2">
+                     <div className="text-[7px] text-muted-foreground uppercase">17:00 - 18:00</div>
+                     <div className="text-[8px] uppercase font-bold tracking-tighter">SYNC_NODOS</div>
                    </div>
                  </div>
               </div>
