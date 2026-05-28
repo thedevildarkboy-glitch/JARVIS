@@ -1,7 +1,8 @@
+
 "use client";
 
 import React from "react";
-import { Mic, Activity, Clock, Wrench, Settings, Shield, Zap, Wifi } from "lucide-react";
+import { Mic, Share2, Clock, Wrench, Settings, Shield, Wifi } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { PanelType, N8nStatus, OrbState } from "@/app/page";
 
@@ -48,29 +49,24 @@ export function Sidebar({
     <aside className="w-[280px] h-full flex flex-col shrink-0 z-20 bg-black/20 border-r border-white/5">
       <div className="p-10 pb-6">
         <div className="flex items-center gap-3 mb-1 group cursor-pointer">
-          {/* MINI ORBE DINÁMICO LOGO */}
           <div className="size-6 relative flex items-center justify-center">
-            {/* Aura de fondo */}
             <div className={cn(
               "absolute inset-0 rounded-full blur-[4px] transition-colors duration-500",
               state === 'listening' ? "bg-red-500/20" : "bg-primary/10"
             )} />
             
-            {/* Anillo Exterior */}
             <div className={cn(
               "absolute inset-0 border border-primary/30 transition-all duration-700 ease-in-out animate-[spin_4s_linear_infinite]",
               state === 'listening' && "border-red-500",
               state === 'processing' ? "rounded-sm rotate-45" : "rounded-full"
             )} />
 
-            {/* Anillo Interior */}
             <div className={cn(
               "absolute inset-1 border border-primary/50 transition-all duration-700 ease-in-out animate-[spin_3s_linear_infinite_reverse]",
               state === 'listening' && "border-red-500",
               state === 'processing' ? "rounded-sm -rotate-45 scale-90" : "rounded-full"
             )} />
 
-            {/* Punto Central de Singularidad */}
             <div className={cn(
               "size-1.5 rounded-full bg-white transition-all duration-300 animate-pulse",
               state === 'listening' ? "bg-red-100 shadow-[0_0_10px_red]" : "bg-white shadow-[0_0_8px_hsla(var(--primary),0.8)]",
@@ -93,7 +89,7 @@ export function Sidebar({
       <nav className="flex-1 py-4">
         <div className="px-10 mb-4 text-[8px] uppercase tracking-[0.5em] text-muted-foreground/20 font-headline">Sistemas_Base</div>
         <NavItem id="voice" icon={Mic} label="Núcleo Neural" />
-        <NavItem id="status" icon={Activity} label="Estado Global" />
+        <NavItem id="connections" icon={Share2} label="Conexiones" />
         <NavItem id="logs" icon={Clock} label="Historial" />
         <NavItem id="tools" icon={Wrench} label="Diagnóstico" />
         <NavItem id="settings" icon={Settings} label="Configuración" />
@@ -122,7 +118,7 @@ export function Sidebar({
           <div className="space-y-1">
             <div className="text-[7px] text-muted-foreground/60 uppercase tracking-widest">n8n_LINK:</div>
             <div className="text-[8px] font-code text-muted-foreground/80 uppercase">
-              {n8nStatus === 'connected' ? 'ESTABLE' : n8nStatus === 'linking' ? 'ENLAZANDO...' : 'SIN_CONEXIÓN'}
+              {n8nStatus === 'connected' ? 'CONECTADO' : n8nStatus === 'linking' ? 'ENLAZANDO...' : 'DESCONECTADO'}
             </div>
           </div>
           <div className={cn(

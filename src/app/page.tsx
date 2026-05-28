@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect } from "react";
@@ -5,7 +6,7 @@ import { Zap } from "lucide-react";
 import { OrbitalHUD } from "@/components/AetherCore/OrbitalHUD";
 import { Sidebar } from "@/components/AetherCore/Sidebar";
 import { CoreConfig } from "@/components/AetherCore/CoreConfig";
-import { StatusDashboard } from "@/components/AetherCore/StatusDashboard";
+import { ConnectionsDashboard } from "@/components/AetherCore/ConnectionsDashboard";
 import { ThreatMatrix } from "@/components/AetherCore/ThreatMatrix";
 import { SystemLogs } from "@/components/AetherCore/SystemLogs";
 import { CommandInput } from "@/components/AetherCore/CommandInput";
@@ -15,7 +16,7 @@ import { cn } from "@/lib/utils";
 import { Toaster } from "@/components/ui/toaster";
 
 export type OrbState = "idle" | "listening" | "processing";
-export type PanelType = 'voice' | 'status' | 'logs' | 'tools' | 'settings';
+export type PanelType = 'voice' | 'connections' | 'logs' | 'tools' | 'settings';
 export type N8nStatus = 'connected' | 'linking' | 'disconnected';
 
 export default function AlterCoreApp() {
@@ -86,7 +87,9 @@ export default function AlterCoreApp() {
     try {
       const interpretation = await aiCommandInterpretation({ command });
       if (interpretation.action === 'navigate' && interpretation.panelName) {
-        setActivePanel(interpretation.panelName as PanelType);
+        // Map connections correctly
+        const panel = interpretation.panelName === 'status' ? 'connections' : interpretation.panelName;
+        setActivePanel(panel as PanelType);
         setOrbState("idle");
       } else if (interpretation.action === 'inform' && interpretation.response) {
         speak(interpretation.response);
@@ -131,7 +134,7 @@ export default function AlterCoreApp() {
         <header className="h-14 glass-panel flex items-center justify-between px-8 border border-white/5 bg-black/40 rounded-sm shrink-0">
           <div className="flex items-center gap-4 text-[10px] tracking-[0.4em] uppercase text-primary font-headline animate-pulse">
             <Zap className="size-3 fill-primary" />
-            ALTERCORE // {activePanel === 'voice' ? 'NÚCLEO NEURAL' : activePanel === 'status' ? 'ESTADO GLOBAL' : activePanel === 'tools' ? 'DIAGNÓSTICO' : activePanel === 'logs' ? 'HISTORIAL' : 'CONFIGURACIÓN'}
+            ALTERCORE // {activePanel === 'voice' ? 'NÚCLEO NEURAL' : activePanel === 'connections' ? 'CONEXIONES' : activePanel === 'tools' ? 'DIAGNÓSTICO' : activePanel === 'logs' ? 'HISTORIAL' : 'CONFIGURACIÓN'}
           </div>
           
           <div className="flex gap-8 items-center font-code text-[10px] tracking-[0.2em] text-muted-foreground">
@@ -174,10 +177,10 @@ export default function AlterCoreApp() {
 
           <div className={cn(
             "w-full h-full max-w-7xl mx-auto transition-all duration-500",
-            activePanel !== 'status' && "opacity-0 translate-y-10 pointer-events-none absolute inset-0",
-            activePanel === 'status' && "opacity-100 translate-y-0 relative"
+            activePanel !== 'connections' && "opacity-0 translate-y-10 pointer-events-none absolute inset-0",
+            activePanel === 'connections' && "opacity-100 translate-y-0 relative"
           )}>
-            <StatusDashboard />
+            <ConnectionsDashboard />
           </div>
 
           <div className={cn(
