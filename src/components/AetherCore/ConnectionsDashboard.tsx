@@ -1,7 +1,7 @@
 
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { 
   Mail, Calendar as CalendarIcon, Music, Send, Workflow, Youtube, 
   ExternalLink, Play, Pause, SkipForward, SkipBack, 
@@ -13,13 +13,6 @@ import { useToast } from "@/hooks/use-toast";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import {
   Dialog,
   DialogContent,
@@ -37,11 +30,10 @@ interface ConnectionCardProps {
   onConnect: () => void;
   children: React.ReactNode;
   onExpand: () => void;
-  headerAction?: React.ReactNode;
   footer?: React.ReactNode;
 }
 
-const ConnectionCard = ({ id, title, icon: Icon, color, url, isConnected, onConnect, children, onExpand, headerAction, footer }: ConnectionCardProps) => {
+const ConnectionCard = ({ id, title, icon: Icon, color, url, isConnected, onConnect, children, onExpand, footer }: ConnectionCardProps) => {
   const { toast } = useToast();
   
   const openApp = () => {
@@ -58,18 +50,18 @@ const ConnectionCard = ({ id, title, icon: Icon, color, url, isConnected, onConn
 
   return (
     <div className={cn(
-      "glass-panel flex flex-col border border-white/10 transition-all duration-300 group relative overflow-hidden rounded-[24px] bg-[#0A0618]/45 backdrop-blur-[14px] h-[380px]",
-      `hover:border-${color}/30 hover:shadow-[0_0_20px_rgba(255,255,255,0.05)]`,
-      !isConnected && "opacity-80 saturate-50"
+      "glass-panel flex flex-col border border-white/10 transition-all duration-500 group relative overflow-hidden rounded-[24px] bg-[#0A0618]/45 backdrop-blur-[14px] h-[380px]",
+      isConnected ? "opacity-100 saturate-100" : "opacity-60 saturate-50",
+      `hover:border-${color}/30`
     )}>
       {/* HEADER TÁCTICO */}
       <div className="flex justify-between items-center border-b border-white/5 p-5 shrink-0 bg-black/20">
         <div className="flex flex-col gap-1">
-          <h3 className={cn("text-[10px] font-headline tracking-[0.4em] uppercase flex items-center gap-2", `text-${color}`)}>
+          <h3 className={cn("text-[10px] font-headline tracking-[0.4em] uppercase flex items-center gap-2", isConnected ? `text-${color}` : "text-muted-foreground")}>
             <Icon className="size-3.5" /> {title}_TERMINAL
           </h3>
           <div className="flex items-center gap-1.5">
-            <div className={cn("size-1 rounded-full", isConnected ? "bg-secondary animate-pulse" : "bg-muted-foreground/40")} />
+            <div className={cn("size-1.5 rounded-full transition-all duration-500", isConnected ? "bg-secondary shadow-[0_0_8px_hsla(190,100%,50%,0.8)] animate-pulse" : "bg-red-500/40")} />
             <span className="text-[7px] uppercase tracking-widest text-muted-foreground font-code">
               {isConnected ? "ESTADO: ENLAZADO" : "ESTADO: DESVINCULADO"}
             </span>
@@ -80,22 +72,22 @@ const ConnectionCard = ({ id, title, icon: Icon, color, url, isConnected, onConn
             <Button 
               size="sm" 
               onClick={onConnect}
-              className={cn("h-7 px-3 text-[7px] rounded-lg uppercase tracking-widest font-bold", `bg-${color}/20 text-${color} border border-${color}/30 hover:bg-${color}/30`)}
+              className="h-7 px-4 text-[7px] rounded-lg uppercase tracking-widest font-bold bg-primary/20 text-primary border border-primary/30 hover:bg-primary/30 animate-pulse"
             >
-              <Link className="size-3 mr-1.5" /> Vincular
+              <Link className="size-3 mr-1.5" /> Vincular_Nodo
             </Button>
           ) : (
             <div className="flex gap-1 border-l border-white/10 pl-2 ml-1">
               <Button 
                 variant="ghost" size="icon" 
-                className={cn("size-8 rounded-lg transition-all duration-300", `text-${color}/40 hover:text-${color} hover:bg-${color}/10`)}
+                className="size-8 rounded-lg text-muted-foreground/40 hover:text-foreground hover:bg-white/5"
                 onClick={onExpand}
               >
                 <Maximize2 className="size-3.5" />
               </Button>
               <Button 
                 variant="ghost" size="icon" 
-                className={cn("size-8 rounded-lg transition-all duration-300", `text-${color}/40 hover:text-${color} hover:bg-${color}/10`)}
+                className="size-8 rounded-lg text-muted-foreground/40 hover:text-foreground hover:bg-white/5"
                 onClick={openApp}
               >
                 <ExternalLink className="size-3.5" />
@@ -108,31 +100,29 @@ const ConnectionCard = ({ id, title, icon: Icon, color, url, isConnected, onConn
       {/* CONTENIDO CON SCROLL INDEPENDIENTE */}
       <div className="flex-1 overflow-hidden relative flex flex-col">
         {isConnected ? (
-          <ScrollArea className="flex-1 px-5 py-4">
+          <ScrollArea className="flex-1 px-5 py-4 custom-scrollbar">
              {children}
           </ScrollArea>
         ) : (
-          <div className="flex-1 flex flex-col items-center justify-center p-8 text-center space-y-4">
-            <div className="p-4 rounded-full bg-white/5 border border-dashed border-white/10 opacity-20">
-              <Icon className="size-12" />
+          <div className="flex-1 flex flex-col items-center justify-center p-8 text-center space-y-6">
+            <div className="relative">
+              <div className="absolute inset-0 bg-primary/20 blur-2xl rounded-full scale-150 animate-pulse" />
+              <div className="relative p-6 rounded-full bg-black/40 border border-dashed border-white/10 opacity-30">
+                <Icon className="size-12" />
+              </div>
             </div>
-            <div className="space-y-1">
-              <p className="text-[10px] uppercase tracking-[0.2em] font-headline text-muted-foreground">Requiere Autorización</p>
-              <p className="text-[8px] uppercase tracking-widest text-muted-foreground/40 font-code">El canal de datos está cerrado.</p>
+            <div className="space-y-2">
+              <p className="text-[10px] uppercase tracking-[0.3em] font-headline text-primary/80">Requiere Autorización_OAuth2</p>
+              <p className="text-[8px] uppercase tracking-widest text-muted-foreground/40 font-code max-w-[200px] mx-auto">
+                El canal de datos está cerrado. Inicie el protocolo de enlace para recibir telemetría.
+              </p>
             </div>
-            <Button 
-              variant="outline"
-              onClick={onConnect}
-              className="text-[8px] uppercase tracking-widest border-white/10 hover:bg-white/5 rounded-xl px-6 h-9"
-            >
-              Iniciar Protocolo OAuth
-            </Button>
           </div>
         )}
         
-        {/* ACCIÓN PEGAYOSA (STICKY FOOTER) */}
+        {/* STICKY FOOTER CON BLUR */}
         {footer && isConnected && (
-          <div className="sticky bottom-0 left-0 w-full p-4 bg-gradient-to-t from-[#0A0618] via-[#0A0618]/90 to-transparent backdrop-blur-sm border-t border-white/5">
+          <div className="sticky bottom-0 left-0 w-full p-4 bg-gradient-to-t from-[#0A0618] via-[#0A0618]/95 to-transparent backdrop-blur-md border-t border-white/5 z-10">
             {footer}
           </div>
         )}
@@ -177,17 +167,18 @@ export function ConnectionsDashboard() {
 
   const handleAuthSubmit = () => {
     setIsAuthProcessing(true);
+    // Simulación de intercambio de tokens y redirección de n8n
     setTimeout(() => {
       if (authService) {
         setConnectedServices(prev => ({ ...prev, [authService]: true }));
         toast({
-          title: "VINCULACIÓN_EXITOSA",
-          description: `El nodo ${authService.toUpperCase()} ha sido integrado correctamente al núcleo.`,
+          title: "VINCULACIÓN_NEURAL_EXITOSA",
+          description: `El nodo ${authService.toUpperCase()} ha sido integrado correctamente. Canal de datos abierto.`,
         });
       }
       setIsAuthProcessing(false);
       setAuthService(null);
-    }, 2500);
+    }, 2800);
   };
 
   const modules = [
@@ -326,23 +317,29 @@ export function ConnectionsDashboard() {
 
   const getFooter = (id: string) => {
     switch (id) {
+      case 'gmail':
+        return (
+          <Button className="w-full h-8 bg-primary/10 border border-primary/30 text-primary rounded-xl uppercase font-bold text-[8px]">
+            <RefreshCcw className="size-3 mr-2" /> Purgar_Historial_Alertas
+          </Button>
+        );
       case 'telegram':
         return (
           <div className="flex gap-2">
-            <Button variant="outline" size="sm" className="flex-1 h-8 text-[7px] border-white/10 hover:bg-sky-500/10 rounded-xl uppercase">Reiniciar</Button>
-            <Button variant="outline" size="sm" className="flex-1 h-8 text-[7px] border-white/10 hover:bg-destructive/10 rounded-xl uppercase">Desvincular</Button>
+            <Button variant="outline" size="sm" className="flex-1 h-8 text-[7px] border-white/10 hover:bg-sky-500/10 rounded-xl uppercase">Reiniciar_Puente</Button>
+            <Button variant="outline" size="sm" className="flex-1 h-8 text-[7px] border-white/10 hover:bg-destructive/10 rounded-xl uppercase" onClick={() => setConnectedServices(p => ({...p, telegram: false}))}>Desvincular</Button>
           </div>
         );
       case 'n8n':
         return (
           <Button className="w-full h-8 bg-red-500/10 border border-red-500/40 text-red-500 rounded-xl uppercase font-bold text-[8px]">
-            <Power className="size-3 mr-2" /> Abortar_Flujos
+            <Power className="size-3 mr-2" /> Abortar_Flujos_N8N
           </Button>
         );
       case 'youtube':
         return (
           <div className="flex gap-2">
-            <Button className="flex-1 h-8 text-[8px] bg-red-500/10 border border-red-500/30 text-red-500 rounded-xl uppercase font-bold">Proyectar</Button>
+            <Button className="flex-1 h-8 text-[8px] bg-red-500/10 border border-red-500/30 text-red-500 rounded-xl uppercase font-bold">Proyectar_Stream</Button>
             <Button variant="ghost" size="icon" className={cn("size-8 border border-white/5 rounded-xl", isYoutubeMuted && "text-red-500")} onClick={() => setIsYoutubeMuted(!isYoutubeMuted)}>
               {isYoutubeMuted ? <VolumeX className="size-4" /> : <Volume2 className="size-4" />}
             </Button>
@@ -355,10 +352,10 @@ export function ConnectionsDashboard() {
 
   const getAuthIcon = (id: string) => {
     switch (id) {
-      case 'gmail': case 'calendar': case 'youtube': return <LogIn className="size-6 text-primary" />;
-      case 'spotify': return <Music className="size-6 text-green-500" />;
-      case 'telegram': return <Send className="size-6 text-sky-400" />;
-      default: return <Workflow className="size-6 text-orange-500" />;
+      case 'gmail': case 'calendar': case 'youtube': return <LogIn className="size-8 text-primary" />;
+      case 'spotify': return <Music className="size-8 text-green-500" />;
+      case 'telegram': return <Send className="size-8 text-sky-400" />;
+      default: return <Workflow className="size-8 text-orange-500" />;
     }
   };
 
@@ -366,7 +363,7 @@ export function ConnectionsDashboard() {
 
   return (
     <div className="w-full h-full overflow-hidden flex flex-col items-center">
-      <div className="w-full max-w-[1400px] h-full p-6 flex flex-col gap-6 animate-in fade-in duration-700">
+      <div className="w-full max-w-[1400px] h-full p-8 flex flex-col gap-6 animate-in fade-in duration-1000">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 flex-1 overflow-hidden pb-4">
           {modules.map(mod => (
             <ConnectionCard 
@@ -388,48 +385,65 @@ export function ConnectionsDashboard() {
       </div>
 
       <Dialog open={!!authService} onOpenChange={() => !isAuthProcessing && setAuthService(null)}>
-        <DialogContent className="max-w-md glass-panel border-white/10 bg-[#0A0618]/95 text-foreground rounded-[24px]">
-          <DialogHeader className="items-center text-center space-y-4">
-            <div className="size-16 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center mb-2">
+        <DialogContent className="max-w-md glass-panel border-white/10 bg-[#0A0618]/95 text-foreground rounded-[32px] p-8 shadow-[0_0_50px_rgba(0,0,0,0.8)]">
+          <DialogHeader className="items-center text-center space-y-6">
+            <div className="size-20 rounded-3xl bg-white/5 border border-white/10 flex items-center justify-center mb-2 shadow-inner">
                {authService && getAuthIcon(authService)}
             </div>
-            <DialogTitle className="text-xl tracking-[0.3em] font-headline uppercase">
-              Protocolo de Vinculación
-            </DialogTitle>
+            <div className="space-y-2">
+              <DialogTitle className="text-2xl tracking-[0.3em] font-headline uppercase text-primary">
+                Protocolo_Vinculación
+              </DialogTitle>
+              <p className="text-[9px] text-muted-foreground uppercase tracking-widest">Gateway: {isGoogleService ? "Google_OAuth_v2" : "Secure_Handshake_v1"}</p>
+            </div>
           </DialogHeader>
 
-          <div className="py-6 space-y-6">
-            <div className="p-4 bg-white/5 border border-white/5 rounded-2xl space-y-3">
-               <p className="text-[10px] text-muted-foreground uppercase tracking-widest text-center">
-                Iniciando enlace seguro con {authService?.toUpperCase()} mediante Gateway {isGoogleService ? "Google_OAuth_v2" : "Secure_Token_v1"}
+          <div className="py-8 space-y-8">
+            <div className="p-5 bg-white/5 border border-white/10 rounded-2xl space-y-4">
+               <p className="text-[10px] text-muted-foreground uppercase tracking-[0.2em] leading-relaxed text-center">
+                El sistema solicita acceso delegado al nodo {authService?.toUpperCase()} para lectura de telemetría y ejecución de comandos remotos.
                </p>
                {isGoogleService && (
-                 <div className="flex flex-col gap-2">
-                    <div className="h-10 w-full bg-white text-black flex items-center justify-center gap-3 rounded-xl cursor-pointer hover:bg-white/90 transition-all font-bold text-xs">
-                      <svg className="size-4" viewBox="0 0 24 24"><path fill="currentColor" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/><path fill="none" d="M1 1L23 23"/></svg>
-                      Continuar con Google
-                    </div>
+                 <div className="flex flex-col gap-3">
+                    <button 
+                      onClick={handleAuthSubmit}
+                      disabled={isAuthProcessing}
+                      className="h-12 w-full bg-white text-black flex items-center justify-center gap-4 rounded-xl cursor-pointer hover:bg-white/90 transition-all font-bold text-xs group"
+                    >
+                      <svg className="size-5" viewBox="0 0 24 24"><path fill="currentColor" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/><path fill="none" d="M1 1L23 23"/></svg>
+                      CONTINUAR CON GOOGLE
+                    </button>
+                 </div>
+               )}
+               {authService === 'telegram' && (
+                 <div className="space-y-4">
+                    <p className="text-[8px] text-muted-foreground uppercase text-center">Inserte el TOKEN de BotFather:</p>
+                    <input 
+                      type="password" 
+                      placeholder="XXXXXX:XXXXXXXXXXXXXX" 
+                      className="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-3 text-[10px] font-code text-primary uppercase text-center focus:border-primary/40 outline-none"
+                    />
                  </div>
                )}
             </div>
 
-            <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-4">
                <Button 
                 onClick={handleAuthSubmit}
                 disabled={isAuthProcessing}
-                className={cn("w-full h-12 rounded-2xl uppercase font-bold tracking-[0.2em] text-[10px]", isGoogleService ? "bg-primary/20 text-primary border border-primary/30" : "bg-primary text-primary-foreground")}
+                className={cn("w-full h-14 rounded-2xl uppercase font-bold tracking-[0.3em] text-[10px]", isGoogleService ? "bg-primary/10 text-primary border border-primary/30" : "bg-primary text-primary-foreground")}
                >
-                 {isAuthProcessing ? <Loader2 className="size-4 animate-spin mr-2" /> : <ShieldCheck className="size-4 mr-2" />}
-                 {isAuthProcessing ? "AUTENTICANDO..." : "CONCEDER_PERMISOS_DE_SISTEMA"}
+                 {isAuthProcessing ? <Loader2 className="size-4 animate-spin mr-2" /> : <ShieldCheck className="size-5 mr-3" />}
+                 {isAuthProcessing ? "AUTENTICANDO_GATEWAY..." : "CONCEDER_PERMISOS_SISTEMA"}
                </Button>
                <Button 
                 variant="ghost" 
                 onClick={() => setAuthService(null)}
                 disabled={isAuthProcessing}
-                className="w-full text-[8px] uppercase tracking-widest text-muted-foreground"
-               >
-                 Abortar Operación
-               </Button>
+                className="w-full text-[8px] uppercase tracking-widest text-muted-foreground/40 hover:text-muted-foreground transition-colors"
+              >
+                Abortar_Operación_Segura
+              </Button>
             </div>
           </div>
         </DialogContent>
