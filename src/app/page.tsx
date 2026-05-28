@@ -17,6 +17,15 @@ import { cn } from "@/lib/utils";
 import { Toaster } from "@/components/ui/toaster";
 import { useToast } from "@/hooks/use-toast";
 
+/**
+ * CONFIGURACIÓN DE ENTORNO ALTERCORE
+ * Cambiar MODO_LOCAL a true para conectar con Ollama/Piper vía n8n local.
+ */
+const ALTERCORE_ENV = {
+  MODO_LOCAL: false, 
+  N8N_CORE_URL: "https://n8n.instance.com/webhook/altercore"
+};
+
 export type OrbState = "idle" | "listening" | "processing";
 export type PanelType = 'voice' | 'connections' | 'logs' | 'tools' | 'settings';
 export type N8nStatus = 'connected' | 'linking' | 'disconnected';
@@ -63,7 +72,7 @@ export default function AlterCoreApp() {
   const [isParticlesDisabled, setIsParticlesDisabled] = useState(false);
   const [isQuantumEncrypted, setIsQuantumEncrypted] = useState(true);
   const [isVpnActive, setIsVpnActive] = useState(false);
-  const [n8nUrl, setN8nUrl] = useState("");
+  const [n8nUrl, setN8nUrl] = useState(ALTERCORE_ENV.N8N_CORE_URL);
   const [n8nStatus, setN8nStatus] = useState<N8nStatus>('disconnected');
   
   const [mounted, setMounted] = useState(false);
@@ -119,6 +128,7 @@ export default function AlterCoreApp() {
     if (savedN8n) setN8nUrl(savedN8n);
     
     addLog("NÚCLEO NEURAL INICIADO CORRECTAMENTE", "success");
+    if (ALTERCORE_ENV.MODO_LOCAL) addLog("MODO LOCAL OLLAMA/PIPER ACTIVADO", "warn");
   }, []);
 
   useEffect(() => {
@@ -139,7 +149,10 @@ export default function AlterCoreApp() {
     return () => clearInterval(timer);
   }, [mounted]);
 
-  const speak = (text: string) => {
+  /**
+   * FUNCIÓN ASÍNCRONA DE SALIDA DE VOZ (PIPER READY)
+   */
+  const speak = async (text: string) => {
     if (!mounted) return;
     
     if (isSilent) {
@@ -150,25 +163,34 @@ export default function AlterCoreApp() {
       return;
     }
 
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.pitch = voicePitch;
-    utterance.lang = 'es-ES';
-    utterance.onstart = () => {
-      setOrbState("processing");
-      addLog(text, "ai");
-      addEphemeralMessage(text, 'ai');
-    };
-    utterance.onend = () => setOrbState("idle");
-    window.speechSynthesis.speak(utterance);
+    // Estructura lista para futura API de Piper
+    try {
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.pitch = voicePitch;
+      utterance.lang = 'es-ES';
+      utterance.onstart = () => {
+        setOrbState("processing");
+        addLog(text, "ai");
+        addEphemeralMessage(text, 'ai');
+      };
+      utterance.onend = () => setOrbState("idle");
+      window.speechSynthesis.speak(utterance);
+    } catch (error) {
+      addLog("FALLO EN MOTOR DE VOZ", "error");
+      setOrbState("idle");
+    }
   };
 
+  /**
+   * PROCESADOR DE COMANDOS ASÍNCRONO (OLLAMA READY)
+   */
   const handleCommand = async (command: string) => {
     const cmd = command.toLowerCase();
     addLog(command, "user");
     addEphemeralMessage(command, 'user');
     setOrbState("processing");
 
-    // PURGA GLOBAL
+    // LÓGICA DE PURGA RÁPIDA
     if (/cierra todo|limpia interfaz/.test(cmd)) {
       setSpawnedWindows({
         tasks: { ...spawnedWindows.tasks, active: false },
@@ -188,54 +210,44 @@ export default function AlterCoreApp() {
       return;
     }
 
-    // NAVEGADOR / BÚSQUEDA
-    const browserMatch = cmd.match(/navegador|busca en la web (.+)/);
-    if (browserMatch) {
-      const query = browserMatch[1];
-      const url = query ? `https://duckduckgo.com/?q=${encodeURIComponent(query)}` : "https://duckduckgo.com";
+    // COMANDOS DE NAVEGACIÓN DIRECTA
+    if (/navegador|busca en la web (.+)/.test(cmd)) {
+      const match = cmd.match(/busca en la web (.+)/);
+      const url = match ? `https://duckduckgo.com/?q=${encodeURIComponent(match[1])}` : "https://duckduckgo.com";
       setSpawnedWindows(p => ({...p, browser: { ...p.browser, active: true, url }}));
     }
 
-    // GMAIL / CORREOS
     if (/gmail|revisa mis correos/.test(cmd)) {
       setSpawnedWindows(p => ({...p, gmail: { ...p.gmail, active: true, url: "https://mail.google.com" }}));
     }
 
-    // CALENDARIO
-    if (/calendario|agenda|qué eventos/.test(cmd)) {
-      setSpawnedWindows(p => ({...p, calendar: { ...p.calendar, active: true }}));
+    if (/mapa de (.+)|localiza (.+)/.test(cmd)) {
+      const match = cmd.match(/mapa de (.+)|localiza (.+)/);
+      setSpawnedWindows(p => ({...p, map: { ...p.map, active: true, query: match ? (match[1] || match[2]) : "" }}));
     }
 
-    // NOTAS / NOTION
-    if (/notas|notion/.test(cmd)) {
-      setSpawnedWindows(p => ({...p, notion: { ...p.notion, active: true }}));
+    // INTENTO DE COMUNICACIÓN CON N8N LOCAL (OLLAMA)
+    if (ALTERCORE_ENV.MODO_LOCAL) {
+      try {
+        const response = await fetch(n8nUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ command, timestamp: Date.now() })
+        });
+        
+        if (response.ok) {
+          const data = await response.json();
+          if (data.reply) {
+            await speak(data.reply);
+            return;
+          }
+        }
+      } catch (err) {
+        addLog("TÚNEL LOCAL N8N NO DISPONIBLE", "error");
+      }
     }
 
-    // MAPA TÁCTICO
-    const mapMatch = cmd.match(/mapa de (.+)|localiza (.+)/);
-    if (mapMatch) {
-      setSpawnedWindows(p => ({...p, map: { ...p.map, active: true, query: mapMatch[1] || mapMatch[2] }}));
-    }
-
-    // YOUTUBE
-    const playYoutubeMatch = cmd.match(/reproduce (.+) en youtube|pon (.+) en youtube/);
-    if (playYoutubeMatch) {
-      const query = playYoutubeMatch[1] || playYoutubeMatch[2];
-      const searchUrl = `https://www.youtube.com/embed?listType=search&list=${encodeURIComponent(query)}&autoplay=1`;
-      setSpawnedWindows(p => ({...p, youtube: { ...p.youtube, active: true, url: searchUrl }}));
-    } else if (/abre youtube/.test(cmd)) {
-      setSpawnedWindows(p => ({...p, youtube: { ...p.youtube, active: true, url: "https://www.youtube.com/embed?autoplay=1" }}));
-    }
-
-    // SPOTIFY
-    const playSpotifyMatch = cmd.match(/reproduce (.+) en spotify|pon (.+) en spotify/);
-    if (playSpotifyMatch) {
-       const query = playSpotifyMatch[1] || playSpotifyMatch[2];
-       setSpawnedWindows(p => ({...p, spotify: { ...p.spotify, active: true, url: `https://open.spotify.com/embed/search/${encodeURIComponent(query)}` }}));
-    } else if (/abre spotify/.test(cmd)) {
-      setSpawnedWindows(p => ({...p, spotify: { ...p.spotify, active: true, url: "https://open.spotify.com/embed/playlist/37i9dQZF1DX4t9Ty0S1mR" }}));
-    }
-
+    // FALLBACK A GENKIT (CLOUD INTERPRETATION)
     try {
       const interpretation = await aiCommandInterpretation({ command });
       if (interpretation.action === 'navigate' && interpretation.panelName) {
@@ -243,9 +255,10 @@ export default function AlterCoreApp() {
         setActivePanel(panel as PanelType);
         setOrbState("idle");
       } else if (interpretation.action === 'inform' && interpretation.response) {
-        speak(interpretation.response);
+        await speak(interpretation.response);
       }
     } catch (error) {
+      addLog("ERROR EN PROCESAMIENTO NEURAL", "error");
       setOrbState("idle");
     }
   };
