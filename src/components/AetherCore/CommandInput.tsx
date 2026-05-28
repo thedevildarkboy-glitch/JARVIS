@@ -70,10 +70,17 @@ export function CommandInput({
             onSilence?.();
           }
           
-          if (silenceTimerRef.current) clearTimeout(silenceTimerRef.current);
+          if (silenceTimerRef.current) {
+            clearTimeout(silenceTimerRef.current);
+            silenceTimerRef.current = null;
+          }
         };
 
         recognitionRef.current.onerror = (event: any) => {
+          // Si hay un error de "already-started", simplemente marcamos como activo
+          if (event.error === 'no-speech') {
+            // Manejado por el temporizador de silencio o el evento onend
+          }
           console.error("Speech Recognition Error:", event.error);
           stopListening();
         };
@@ -94,14 +101,15 @@ export function CommandInput({
   };
 
   const stopListening = () => {
-    if (isActiveRef.current) {
+    if (isActiveRef.current && recognitionRef.current) {
       try {
-        recognitionRef.current?.stop();
-      } catch (e) {}
+        recognitionRef.current.stop();
+      } catch (e) {
+        // Ignorar si ya está detenido
+      }
     }
     isActiveRef.current = false;
     setIsListening(false);
-    onListeningEnd();
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -113,13 +121,20 @@ export function CommandInput({
   };
 
   const handleMicToggle = () => {
-    if (isListening) {
+    if (isActiveRef.current || isListening) {
       stopListening();
     } else {
-      try {
-        recognitionRef.current?.start();
-      } catch (e) {
-        console.error("Mic start failed:", e);
+      if (recognitionRef.current && !isActiveRef.current) {
+        try {
+          recognitionRef.current.start();
+        } catch (e) {
+          console.error("Mic start failed:", e);
+          // Si falla por ya estar iniciado, sincronizamos el estado
+          if (e instanceof Error && e.name === 'InvalidStateError') {
+             isActiveRef.current = true;
+             setIsListening(true);
+          }
+        }
       }
     }
   };
