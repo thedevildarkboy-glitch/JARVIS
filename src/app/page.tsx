@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
@@ -126,6 +125,10 @@ export default function AlterCoreApp() {
     });
   };
 
+  const clearLogs = () => {
+    setLogs([]);
+  };
+
   if (!mounted) return <div className="h-screen w-full bg-[#050308]" />;
 
   return (
@@ -161,11 +164,11 @@ export default function AlterCoreApp() {
           <div className="flex gap-8 items-center font-code text-[10px] tracking-[0.2em] text-muted-foreground">
             <div className="flex items-center gap-2">
               <span className="opacity-40 uppercase">Sincronización:</span>
-              <span className="text-primary font-bold">[ {currentTime} ]</span>
+              <span className="text-primary font-bold text-xs">[ {currentTime} ]</span>
             </div>
             <div className="flex items-center gap-2">
               <span className="opacity-40 uppercase">Calendario:</span>
-              <span className="text-foreground/80">[ {currentDate} ]</span>
+              <span className="text-foreground/80 text-xs">[ {currentDate} ]</span>
             </div>
           </div>
         </header>
@@ -217,8 +220,8 @@ export default function AlterCoreApp() {
             activePanel !== 'logs' && "opacity-0 -translate-x-10 pointer-events-none absolute inset-0",
             activePanel === 'logs' && "opacity-100 translate-x-0 relative"
           )}>
-            <div className="w-full h-full glass-panel p-4 rounded-sm border border-white/5">
-              <SystemLogs logs={logs} />
+            <div className="w-full h-full glass-panel p-2 rounded-sm border border-white/5">
+              <SystemLogs logs={logs} onClearLogs={clearLogs} />
             </div>
           </div>
         </div>
