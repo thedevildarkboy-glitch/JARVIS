@@ -3,6 +3,7 @@
 import React from "react";
 import { Shield, Zap, Network, Cpu, Battery, Activity } from "lucide-react";
 import { MetricBar } from "./MetricBar";
+import { cn } from "@/lib/utils";
 
 interface StatusDashboardProps {
   telemetry: {
