@@ -28,12 +28,16 @@ export interface EphemeralMessage {
   timestamp: number;
 }
 
-export type SpawnedWindows = {
+export interface SpawnedWindows {
   tasks: boolean;
   weather: boolean;
   process: boolean;
   media: boolean;
-};
+  youtube: boolean;
+  spotify: boolean;
+  browser: { active: boolean; url: string };
+  map: { active: boolean; query: string };
+}
 
 export default function AlterCoreApp() {
   const { toast } = useToast();
@@ -63,7 +67,11 @@ export default function AlterCoreApp() {
     tasks: false,
     weather: false,
     process: false,
-    media: false
+    media: false,
+    youtube: false,
+    spotify: false,
+    browser: { active: false, url: "" },
+    map: { active: false, query: "" }
   });
 
   const { battery, ping, fps } = useTelemetry();
@@ -147,17 +155,34 @@ export default function AlterCoreApp() {
     addEphemeralMessage(command, 'user');
     setOrbState("processing");
 
-    // Intent-Based UI Detection
+    // Intent-Based UI Detection - Multimedia e Inyección
+    if (/abre youtube|pon video/.test(cmd)) setSpawnedWindows(p => ({...p, youtube: true}));
+    if (/abre spotify|pon musica/.test(cmd)) setSpawnedWindows(p => ({...p, spotify: true}));
+    
+    const browserMatch = cmd.match(/navega a (.+)/);
+    if (browserMatch) {
+      setSpawnedWindows(p => ({...p, browser: { active: true, url: browserMatch[1].startsWith('http') ? browserMatch[1] : `https://${browserMatch[1]}` }}));
+    }
+
+    const mapMatch = cmd.match(/mapa de (.+)|donde esta (.+)/);
+    if (mapMatch) {
+      setSpawnedWindows(p => ({...p, map: { active: true, query: mapMatch[1] || mapMatch[2] }}));
+    }
+
+    // Comandos de Base
     if (/tarea|notion|calendario/.test(cmd)) setSpawnedWindows(p => ({...p, tasks: true}));
     if (/tiempo|clima|temperatura/.test(cmd)) setSpawnedWindows(p => ({...p, weather: true}));
     if (/envia|correo|email|telegram/.test(cmd)) setSpawnedWindows(p => ({...p, process: true}));
-    if (/youtube|spotify|musica/.test(cmd)) setSpawnedWindows(p => ({...p, media: true}));
+    
     if (/cierra/.test(cmd)) {
-      if (/clima|tiempo/.test(cmd)) setSpawnedWindows(p => ({...p, weather: false}));
+      if (/clima|tiempo/.test(cmd)) setSpawnedWindows(p => ({...p, weather: false, map: { active: false, query: "" }}));
       if (/tarea|calendario/.test(cmd)) setSpawnedWindows(p => ({...p, tasks: false}));
-      if (/musica|reproductor/.test(cmd)) setSpawnedWindows(p => ({...p, media: false}));
-      if (/todo/.test(cmd)) setSpawnedWindows({ tasks: false, weather: false, process: false, media: false });
+      if (/musica|spotify/.test(cmd)) setSpawnedWindows(p => ({...p, spotify: false}));
+      if (/video|youtube/.test(cmd)) setSpawnedWindows(p => ({...p, youtube: false}));
+      if (/navegador|web/.test(cmd)) setSpawnedWindows(p => ({...p, browser: { active: false, url: "" }}));
+      if (/todo/.test(cmd)) setSpawnedWindows({ tasks: false, weather: false, process: false, media: false, youtube: false, spotify: false, browser: { active: false, url: "" }, map: { active: false, query: "" } });
     }
+
     if (/optimiza|revisa|diagnóstico|sistema/.test(cmd)) {
       setActivePanel('tools');
       setOrbState("idle");
@@ -208,7 +233,11 @@ export default function AlterCoreApp() {
   };
 
   const closeWindow = (name: keyof SpawnedWindows) => {
-    setSpawnedWindows(p => ({ ...p, [name]: false }));
+    if (typeof spawnedWindows[name] === 'object') {
+       setSpawnedWindows(p => ({ ...p, [name]: { ...p[name] as object, active: false } }));
+    } else {
+       setSpawnedWindows(p => ({ ...p, [name]: false }));
+    }
   };
 
   if (!mounted) return <div className="h-screen w-full bg-[#050308]" />;
@@ -237,11 +266,11 @@ export default function AlterCoreApp() {
       />
 
       <main className={cn(
-        "flex-1 flex flex-col relative z-10 p-4 gap-4 overflow-hidden transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]",
+        "flex-1 flex flex-col relative z-10 p-4 gap-4 overflow-hidden transition-all duration-700 ease-[cubic-bezier(0.19,1,0.22,1)]",
         spawnedWindows.tasks && "pr-[340px]",
-        spawnedWindows.weather && "pl-[340px]"
+        (spawnedWindows.weather || spawnedWindows.map.active) && "pl-[340px]"
       )}>
-        <header className="h-14 glass-panel flex items-center justify-between px-8 border border-white/5 bg-black/40 rounded-sm shrink-0">
+        <header className="h-14 glass-panel flex items-center justify-between px-8 border border-white/5 bg-black/40 rounded-2xl shrink-0">
           <div className="flex items-center gap-4 text-[10px] tracking-[0.4em] uppercase text-primary font-headline animate-pulse">
             <Zap className="size-3 fill-primary" />
             ALTERCORE // {activePanel === 'voice' ? 'NÚCLEO NEURAL' : activePanel === 'connections' ? 'CONEXIONES' : activePanel === 'tools' ? 'DIAGNÓSTICO' : activePanel === 'logs' ? 'HISTORIAL' : 'CONFIGURACIÓN'}
@@ -329,7 +358,7 @@ export default function AlterCoreApp() {
             activePanel !== 'logs' && "opacity-0 -translate-x-10 pointer-events-none absolute inset-0",
             activePanel === 'logs' && "opacity-100 translate-x-0 relative"
           )}>
-            <div className="w-full h-full glass-panel p-2 rounded-sm border border-white/5">
+            <div className="w-full h-full glass-panel p-2 rounded-2xl border border-white/5">
               <SystemLogs logs={logs} onClearLogs={clearLogs} />
             </div>
           </div>
