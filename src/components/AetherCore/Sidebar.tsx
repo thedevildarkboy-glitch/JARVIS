@@ -106,20 +106,6 @@ export function Sidebar({
       <div className="p-6 space-y-3">
         <div className="px-10 mb-2 text-[8px] uppercase tracking-[0.5em] text-muted-foreground/20 font-headline">Biometría_Activa</div>
         
-        {/* BOTÓN DE INCIDENCIAS CRÍTICAS */}
-        {errorCount > 0 && (
-          <button 
-            onClick={onIssuesClick}
-            className="w-full flex items-center justify-center gap-3 bg-red-500/10 border border-red-500/30 text-red-500 p-4 rounded-sm transition-all hover:bg-red-500/20 group animate-pulse"
-          >
-            <AlertCircle className="size-4" />
-            <div className="text-left">
-              <div className="text-[9px] font-bold uppercase tracking-widest">{errorCount} INCIDENCIAS</div>
-              <div className="text-[6px] opacity-60 uppercase tracking-tighter">Acción Requerida</div>
-            </div>
-          </button>
-        )}
-
         <div className="glass-panel p-4 border border-white/5 space-y-1">
           <div className="text-[7px] text-muted-foreground/60 uppercase tracking-widest">Tiempo_Sesión</div>
           <div className="text-[11px] font-code text-primary tracking-widest">{sessionTime}</div>
@@ -151,20 +137,35 @@ export function Sidebar({
           )} />
         </div>
 
-        <div className="pt-4 flex items-center justify-end gap-2">
+        <div className="pt-4 flex flex-col gap-2">
+          {/* BOTÓN VPN DINÁMICO */}
           <button
             onClick={onVpnToggle}
             className={cn(
-              "size-10 flex items-center justify-center rounded-sm border transition-all duration-500 w-full",
+              "h-10 flex items-center justify-center rounded-sm border transition-all duration-500 w-full",
               isVpnActive 
-                ? "bg-secondary/10 border-secondary text-secondary shadow-[0_0_10px_hsla(var(--secondary),0.3)]" 
-                : "bg-white/5 border-white/10 text-muted-foreground hover:bg-white/10"
+                ? "bg-primary/10 border-primary text-primary shadow-[0_0_15px_hsla(var(--primary),0.4)]" 
+                : "bg-white/5 border-white/10 text-muted-foreground/40 hover:bg-white/10"
             )}
             title={isVpnActive ? "VPN_ACTIVA" : "VPN_INACTIVA"}
           >
             {isVpnActive ? <ShieldCheck className="size-4 mr-2" /> : <Shield className="size-4 mr-2" />}
             <span className="text-[8px] uppercase tracking-widest font-bold">{isVpnActive ? 'VPN_ON' : 'VPN_OFF'}</span>
           </button>
+
+          {/* BOTÓN DE INCIDENCIAS CRÍTICAS REUBICADO */}
+          {errorCount > 0 && (
+            <button 
+              onClick={onIssuesClick}
+              className="w-full flex items-center justify-center gap-3 bg-red-500/10 border border-red-500/30 text-red-500 h-12 rounded-sm transition-all hover:bg-red-500/20 group animate-pulse"
+            >
+              <AlertCircle className="size-4" />
+              <div className="text-left">
+                <div className="text-[8px] font-bold uppercase tracking-widest">{errorCount} INCIDENCIAS</div>
+                <div className="text-[6px] opacity-60 uppercase tracking-tighter">Ir al historial</div>
+              </div>
+            </button>
+          )}
         </div>
       </div>
     </aside>
