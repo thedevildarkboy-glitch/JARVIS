@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useState, useEffect, useCallback, useRef } from "react";
-import { Mic, Activity, Clock, Wrench, Settings, Zap } from "lucide-react";
+import React, { useState, useEffect, useCallback } from "react";
+import { Clock, Calendar, Zap, ShieldCheck } from "lucide-react";
 import { OrbitalHUD } from "@/components/AetherCore/OrbitalHUD";
 import { Sidebar } from "@/components/AetherCore/Sidebar";
 import { CoreConfig } from "@/components/AetherCore/CoreConfig";
@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 export type OrbState = "idle" | "listening" | "processing";
 export type PanelType = 'voice' | 'status' | 'logs' | 'tools' | 'settings';
 
-export default function AetherCoreApp() {
+export default function AlterCoreApp() {
   const [activePanel, setActivePanel] = useState<PanelType>('voice');
   const [orbState, setOrbState] = useState<OrbState>("idle");
   const [logs, setLogs] = useState<any[]>([]);
@@ -25,34 +25,49 @@ export default function AetherCoreApp() {
   const [isCRTActive, setIsCRTActive] = useState(true);
   const [isSilent, setIsSilent] = useState(false);
   const [voicePitch, setVoicePitch] = useState(1);
+  const [isParticlesDisabled, setIsParticlesDisabled] = useState(false);
+  const [isQuantumEncrypted, setIsQuantumEncrypted] = useState(true);
+  
   const [sessionStartTime, setSessionStartTime] = useState<number | null>(null);
   const [fatigueLevel, setFatigueLevel] = useState(0); 
-  const [currentTime, setCurrentTime] = useState<string>("--:--:--");
+  const [currentTime, setCurrentTime] = useState<string>("");
+  const [currentDate, setCurrentDate] = useState<string>("");
 
   const { battery, ping, fps } = useTelemetry();
 
-  const addLog = useCallback((message: string, type: string = 'info') => {
-    const timestamp = new Date().toLocaleTimeString('en-GB', { hour12: false });
-    setLogs(prev => [...prev, { timestamp, message, type }].slice(-50));
+  // Load persistence
+  useEffect(() => {
+    const savedTheme = localStorage.getItem('altercore_theme');
+    const savedGlitch = localStorage.getItem('altercore_glitch') === 'true';
+    const savedCRT = localStorage.getItem('altercore_crt') !== 'false';
+    const savedSilent = localStorage.getItem('altercore_silent') === 'true';
+    const savedPitch = parseFloat(localStorage.getItem('altercore_pitch') || '1');
+    const savedParticles = localStorage.getItem('altercore_particles_disabled') === 'true';
+
+    if (savedTheme) setTheme(savedTheme);
+    setIsGlitchActive(savedGlitch);
+    setIsCRTActive(savedCRT);
+    setIsSilent(savedSilent);
+    setVoicePitch(savedPitch);
+    setIsParticlesDisabled(savedParticles);
   }, []);
 
-  // Sync clock and session start
   useEffect(() => {
     setSessionStartTime(Date.now());
     
-    const updateTime = () => {
-      setCurrentTime(new Date().toLocaleTimeString('en-GB', { hour12: false }));
+    const updateDateTime = () => {
+      const now = new Date();
+      setCurrentTime(now.toLocaleTimeString('en-GB', { hour12: false }));
+      setCurrentDate(now.toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' }));
     };
-    updateTime();
-    const clockTimer = setInterval(updateTime, 1000);
+    updateDateTime();
+    const clockTimer = setInterval(updateDateTime, 1000);
     
     return () => clearInterval(clockTimer);
   }, []);
 
-  // Sync fatigue counter
   useEffect(() => {
     if (!sessionStartTime) return;
-    
     const fatigueTimer = setInterval(() => {
       const elapsed = Math.floor((Date.now() - sessionStartTime) / 60000);
       setFatigueLevel(elapsed);
@@ -60,11 +75,17 @@ export default function AetherCoreApp() {
     return () => clearInterval(fatigueTimer);
   }, [sessionStartTime]);
 
+  const addLog = useCallback((message: string, type: string = 'info') => {
+    const timestamp = new Date().toLocaleTimeString('en-GB', { hour12: false });
+    setLogs(prev => [...prev, { timestamp, message, type }].slice(-50));
+  }, []);
+
   const speak = (text: string) => {
     if (isSilent) return;
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.pitch = voicePitch;
     utterance.rate = 1;
+    utterance.lang = 'es-ES';
     utterance.onstart = () => setOrbState("processing");
     utterance.onend = () => setOrbState("idle");
     window.speechSynthesis.speak(utterance);
@@ -82,7 +103,7 @@ export default function AetherCoreApp() {
         addLog(`Protocolo de Navegación: ${interpretation.panelName.toUpperCase()}`, "success");
         setOrbState("idle");
       } else if (interpretation.action === 'inform' && interpretation.response) {
-        addLog(`Respuesta JARVIS: Generada`, "success");
+        addLog(`Respuesta ALTERCORE: Generada`, "success");
         speak(interpretation.response);
       }
     } catch (error) {
@@ -104,55 +125,72 @@ export default function AetherCoreApp() {
         setActivePanel={setActivePanel} 
         fatigueLevel={fatigueLevel}
         battery={battery}
+        isEncrypted={isQuantumEncrypted}
       />
 
       <main className="flex-1 flex flex-col relative z-10 overflow-hidden">
-        <header className="h-16 border-b border-white/5 glass-panel flex items-center justify-between px-10">
+        <header className="h-16 glass-panel flex items-center justify-between px-10 border-b border-white/5">
           <div className="flex items-center gap-6">
             <div className={cn(
-              "text-[11px] font-headline tracking-[0.4em] uppercase text-primary transition-all",
+              "text-[11px] font-headline tracking-[0.4em] uppercase text-primary transition-all flex items-center gap-2",
               isGlitchActive && "glitch-text"
             )}>
-              <Zap className="inline size-3 mr-2 mb-0.5" />
-              SISTEMA // {activePanel.toUpperCase()}
+              <Zap className="size-3" />
+              ALTERCORE // {activePanel.toUpperCase()}
             </div>
           </div>
-          <div className="flex gap-8 text-[10px] font-code text-muted-foreground uppercase tracking-widest">
-            <div className="flex gap-2"><span>PING:</span> <span className="text-secondary">{ping}MS</span></div>
-            <div className="flex gap-2"><span>FPS:</span> <span className="text-secondary">{fps}</span></div>
-            <div className="flex gap-2 border-l border-white/10 pl-6">
-              <Clock className="size-3 text-primary inline" /> 
-              <span>{currentTime}</span>
+          
+          <div className="flex gap-8 items-center">
+            <div className="flex flex-col items-end gap-0.5">
+              <div className="flex items-center gap-2 text-[12px] font-code text-primary font-bold tracking-widest">
+                <Clock className="size-3" />
+                <span>{currentTime || "--:--:--"}</span>
+              </div>
+              <div className="flex items-center gap-2 text-[8px] font-code text-muted-foreground uppercase tracking-[0.2em]">
+                <Calendar className="size-2" />
+                <span>{currentDate || "--/--/----"}</span>
+              </div>
+            </div>
+            <div className="h-8 w-px bg-white/10" />
+            <div className="flex gap-4 text-[10px] font-code text-muted-foreground uppercase tracking-widest">
+              <div className="flex gap-1.5 items-center">
+                <div className={cn("size-1.5 rounded-full", ping < 100 ? "bg-secondary" : "bg-destructive")} />
+                <span>LINK: {ping}MS</span>
+              </div>
             </div>
           </div>
         </header>
 
         <div className="flex-1 flex items-center justify-center p-8 relative overflow-hidden">
-          <div className="w-full max-w-[1200px] h-full flex flex-col justify-center items-center">
+          <div className="w-full max-w-[1200px] h-full flex flex-col items-center">
             
             {activePanel === 'voice' && (
               <div className="w-full h-full flex items-center justify-center relative">
-                <OrbitalHUD state={orbState} />
+                <OrbitalHUD state={orbState} isParticlesDisabled={isParticlesDisabled} />
               </div>
             )}
 
             {activePanel === 'settings' && (
               <CoreConfig 
                 theme={theme} 
-                setTheme={setTheme} 
+                setTheme={(t) => { setTheme(t); localStorage.setItem('altercore_theme', t); }} 
                 isGlitchActive={isGlitchActive}
-                setIsGlitchActive={setIsGlitchActive}
+                setIsGlitchActive={(v) => { setIsGlitchActive(v); localStorage.setItem('altercore_glitch', v.toString()); }}
                 isCRTActive={isCRTActive}
-                setIsCRTActive={setIsCRTActive}
+                setIsCRTActive={(v) => { setIsCRTActive(v); localStorage.setItem('altercore_crt', v.toString()); }}
                 isSilent={isSilent}
-                setIsSilent={setIsSilent}
+                setIsSilent={(v) => { setIsSilent(v); localStorage.setItem('altercore_silent', v.toString()); }}
                 voicePitch={voicePitch}
-                setVoicePitch={setVoicePitch}
+                setVoicePitch={(v) => { setVoicePitch(v); localStorage.setItem('altercore_pitch', v.toString()); }}
+                isParticlesDisabled={isParticlesDisabled}
+                setIsParticlesDisabled={(v) => { setIsParticlesDisabled(v); localStorage.setItem('altercore_particles_disabled', v.toString()); }}
+                isEncrypted={isQuantumEncrypted}
+                setIsEncrypted={setIsQuantumEncrypted}
               />
             )}
 
             {activePanel === 'status' && (
-              <StatusDashboard telemetry={{ battery, ping, fps }} />
+              <StatusDashboard />
             )}
 
             {activePanel === 'tools' && (
@@ -160,23 +198,25 @@ export default function AetherCoreApp() {
             )}
 
             {activePanel === 'logs' && (
-              <div className="w-full h-[600px] glass-panel p-4 rounded-sm">
+              <div className="w-full h-full glass-panel p-4 rounded-sm neon-border-gradient">
                 <SystemLogs logs={logs} />
               </div>
             )}
           </div>
         </div>
 
-        <div className="h-32 px-10 pb-8">
-          <div className="h-full glass-panel neon-border p-1">
-            <CommandInput 
-              onCommand={handleCommand} 
-              isProcessing={orbState === 'processing'}
-              onListeningStart={() => setOrbState('listening')}
-              onListeningEnd={() => setOrbState('idle')}
-            />
+        {activePanel === 'voice' && (
+          <div className="h-32 px-10 pb-8 animate-in slide-in-from-bottom-10 duration-500">
+            <div className="h-full glass-panel neon-border-gradient p-1">
+              <CommandInput 
+                onCommand={handleCommand} 
+                isProcessing={orbState === 'processing'}
+                onListeningStart={() => setOrbState('listening')}
+                onListeningEnd={() => setOrbState('idle')}
+              />
+            </div>
           </div>
-        </div>
+        )}
       </main>
     </div>
   );

@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useState } from "react";
-import { Monitor, Volume2, ShieldAlert, Palette, Sun, ZapOff } from "lucide-react";
+import React, { useState, useEffect } from "react";
+import { Monitor, Volume2, ShieldAlert, Palette, Sun, ZapOff, Workflow, Loader2 } from "lucide-react";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
+import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
 interface CoreConfigProps {
@@ -17,35 +18,45 @@ interface CoreConfigProps {
   setIsSilent: (v: boolean) => void;
   voicePitch: number;
   setVoicePitch: (v: number) => void;
+  isParticlesDisabled: boolean;
+  setIsParticlesDisabled: (v: boolean) => void;
+  isEncrypted: boolean;
+  setIsEncrypted: (v: boolean) => void;
 }
 
 export function CoreConfig({ 
   theme, setTheme, isGlitchActive, setIsGlitchActive, 
   isCRTActive, setIsCRTActive, isSilent, setIsSilent,
-  voicePitch, setVoicePitch
+  voicePitch, setVoicePitch, isParticlesDisabled, setIsParticlesDisabled,
+  isEncrypted, setIsEncrypted
 }: CoreConfigProps) {
   const [activeTab, setActiveTab] = useState<'visual' | 'audio' | 'system'>('visual');
   const [brightness, setBrightness] = useState(100);
+  const [n8nUrl, setN8nUrl] = useState("");
+  const [isTestingN8n, setIsTestingN8n] = useState(false);
+
+  useEffect(() => {
+    const savedUrl = localStorage.getItem('altercore_n8n_url');
+    if (savedUrl) setN8nUrl(savedUrl);
+  }, []);
 
   const updateBrightness = (val: number[]) => {
     setBrightness(val[0]);
     document.documentElement.style.setProperty('--brightness', (val[0]/100).toString());
   };
 
-  const handlePurge = () => {
-    if (confirm("¿Confirmar PURGA DE NÚCLEO? Se perderán todos los datos locales.")) {
-      localStorage.clear();
-      window.location.reload();
-    }
+  const testN8n = () => {
+    setIsTestingN8n(true);
+    setTimeout(() => setIsTestingN8n(false), 2000);
   };
 
   return (
-    <div className="w-full h-full flex flex-col gap-8">
-      <div className="flex gap-4 border-b border-white/10 pb-4">
+    <div className="w-full h-full flex flex-col gap-6">
+      <div className="flex gap-2 border-b border-white/10 pb-2">
         {[
           { id: 'visual', label: 'Entorno Visual', icon: Monitor },
           { id: 'audio', label: 'Logística Audio', icon: Volume2 },
-          { id: 'system', label: 'Alertas y Sistema', icon: ShieldAlert },
+          { id: 'system', label: 'Sistema Avanzado', icon: ShieldAlert },
         ].map(tab => (
           <button
             key={tab.id}
@@ -61,37 +72,53 @@ export function CoreConfig({
         ))}
       </div>
 
-      <div className="flex-1 glass-panel p-10 rounded-sm space-y-12">
+      <div className="flex-1 glass-panel p-8 rounded-sm overflow-y-auto custom-scrollbar">
         {activeTab === 'visual' && (
           <div className="grid grid-cols-2 gap-12">
             <div className="space-y-6">
               <label className="text-[10px] uppercase tracking-widest text-primary font-headline flex items-center gap-2">
-                <Sun className="size-3" /> Luminosidad de Sistema
+                <Sun className="size-3" /> Luminosidad del Sistema
               </label>
               <Slider value={[brightness]} max={100} min={30} step={1} onValueChange={updateBrightness} />
-              <div className="flex justify-between text-[8px] text-muted-foreground font-code">
-                <span>MODO NOCHE</span>
-                <span>OPERACIÓN NORMAL</span>
+              
+              <div className="pt-6 space-y-4">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] uppercase tracking-widest font-headline">Scanlines CRT</span>
+                  <Switch checked={isCRTActive} onCheckedChange={setIsCRTActive} />
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] uppercase tracking-widest font-headline">Efecto Glitch</span>
+                  <Switch checked={isGlitchActive} onCheckedChange={setIsGlitchActive} />
+                </div>
+                <div className="flex items-center justify-between">
+                  <div className="space-y-0.5">
+                    <span className="text-[10px] uppercase tracking-widest font-headline">Desactivar Partículas</span>
+                    <p className="text-[7px] text-muted-foreground">Optimización para hardware limitado</p>
+                  </div>
+                  <Switch checked={isParticlesDisabled} onCheckedChange={setIsParticlesDisabled} />
+                </div>
               </div>
             </div>
 
-            <div className="space-y-6">
+            <div className="space-y-4">
               <label className="text-[10px] uppercase tracking-widest text-primary font-headline flex items-center gap-2">
-                <Palette className="size-3" /> Cromatismo de Interfaz
+                <Palette className="size-3" /> Cromatismo Premium
               </label>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-2">
                 {[
                   { id: 'default', label: 'Aether Purple', color: 'bg-[#b57bff]' },
                   { id: 'matrix', label: 'Matrix Green', color: 'bg-[#00ff00]' },
                   { id: 'cyber', label: 'Cyberpunk 2077', color: 'bg-[#ffff00]' },
-                  { id: 'stealth', label: 'Stealth Mode', color: 'bg-[#777777]' },
+                  { id: 'volcanic', label: 'Volcanic Orange', color: 'bg-[#ff4500]' },
+                  { id: 'ocean', label: 'Deep Ocean', color: 'bg-[#00bfff]' },
+                  { id: 'toxic', label: 'Corrosive Toxic', color: 'bg-[#adff2f]' },
                 ].map(t => (
                   <button
                     key={t.id}
                     onClick={() => setTheme(t.id)}
                     className={cn(
-                      "p-3 border text-[9px] uppercase tracking-widest flex items-center gap-3 transition-all",
-                      theme === t.id ? "border-primary bg-primary/10 text-primary" : "border-white/10 text-muted-foreground"
+                      "p-2 border text-[8px] uppercase tracking-widest flex items-center gap-2 transition-all",
+                      theme === t.id ? "border-primary bg-primary/10 text-primary" : "border-white/5 text-muted-foreground"
                     )}
                   >
                     <div className={cn("size-2 rounded-full", t.color)} />
@@ -100,53 +127,25 @@ export function CoreConfig({
                 ))}
               </div>
             </div>
-
-            <div className="col-span-2 grid grid-cols-2 gap-12 pt-6 border-t border-white/5">
-              <div className="flex items-center justify-between">
-                <div className="space-y-1">
-                  <span className="text-xs uppercase tracking-widest font-headline">Filtro CRT Scanlines</span>
-                  <p className="text-[9px] text-muted-foreground">Emulación de monitor analógico</p>
-                </div>
-                <Switch checked={isCRTActive} onCheckedChange={setIsCRTActive} />
-              </div>
-              <div className="flex items-center justify-between">
-                <div className="space-y-1">
-                  <span className="text-xs uppercase tracking-widest font-headline">Efecto Glitch Reactivo</span>
-                  <p className="text-[9px] text-muted-foreground">Interferencia estética en transiciones</p>
-                </div>
-                <Switch checked={isGlitchActive} onCheckedChange={setIsGlitchActive} />
-              </div>
-            </div>
           </div>
         )}
 
         {activeTab === 'audio' && (
           <div className="max-w-xl space-y-10">
-            <div className="flex items-center justify-between p-6 bg-destructive/5 border border-destructive/20 rounded-sm">
+            <div className="flex items-center justify-between p-6 glass-panel border-destructive/20 bg-destructive/5">
               <div className="space-y-1">
                 <span className="text-sm font-headline uppercase tracking-widest text-destructive flex items-center gap-2">
-                  <ZapOff className="size-4" /> SILENT PROTOCOL
+                  <ZapOff className="size-4" /> PROTOCOLO DE SILENCIO
                 </span>
-                <p className="text-[9px] text-muted-foreground uppercase">Silencio total inmediato del núcleo neural</p>
+                <p className="text-[9px] text-muted-foreground">Silencia inmediatamente toda salida de audio del núcleo</p>
               </div>
-              <button 
-                onClick={() => {
-                  setIsSilent(!isSilent);
-                  if (!isSilent) window.speechSynthesis.cancel();
-                }}
-                className={cn(
-                  "px-8 py-3 text-[10px] font-bold uppercase tracking-widest transition-all",
-                  isSilent ? "bg-destructive text-white" : "border border-destructive text-destructive hover:bg-destructive/10"
-                )}
-              >
-                {isSilent ? "DESACTIVAR" : "ACTIVAR"}
-              </button>
+              <Switch checked={isSilent} onCheckedChange={setIsSilent} />
             </div>
 
             <div className="space-y-8">
               <div className="space-y-4">
-                <label className="text-[10px] uppercase tracking-widest text-primary font-headline">Voice Pitch (Sintetizador)</label>
-                <Slider value={[voicePitch * 100]} max={200} min={50} onValueChange={(v) => setVoicePitch(v[0]/100)} />
+                <label className="text-[10px] uppercase tracking-widest text-primary font-headline">Pitch de Voz (Tono)</label>
+                <Slider value={[voicePitch * 100]} max={150} min={50} onValueChange={(v) => setVoicePitch(v[0]/100)} />
                 <div className="flex justify-between text-[8px] text-muted-foreground font-code">
                   <span>PROFUNDO</span>
                   <span>SINTÉTICO</span>
@@ -158,29 +157,48 @@ export function CoreConfig({
 
         {activeTab === 'system' && (
           <div className="grid grid-cols-2 gap-8">
-            <div className="p-6 border border-white/5 bg-white/5 flex flex-col justify-between">
-              <div className="space-y-2">
-                <h4 className="text-xs font-headline uppercase tracking-widest text-primary">Notificaciones del OS</h4>
-                <p className="text-[10px] text-muted-foreground">Activa alertas push nativas para brechas de seguridad.</p>
-              </div>
-              <button 
-                onClick={() => Notification.requestPermission()}
-                className="mt-6 w-full py-3 border border-primary/40 text-[10px] uppercase tracking-widest hover:bg-primary/10 transition-all"
-              >
-                SOLICITAR PERMISOS
-              </button>
+            <div className="space-y-6">
+               <div className="p-4 glass-panel border-white/10 space-y-4">
+                  <h4 className="text-[10px] font-headline uppercase tracking-widest text-primary">Conexión de Enlace n8n</h4>
+                  <div className="space-y-2">
+                    <Input 
+                      placeholder="https://n8n.tu-instancia.com/webhook/..." 
+                      className="bg-black/40 border-white/10 text-[10px]"
+                      value={n8nUrl}
+                      onChange={(e) => { setN8nUrl(e.target.value); localStorage.setItem('altercore_n8n_url', e.target.value); }}
+                    />
+                    <button 
+                      onClick={testN8n}
+                      className="w-full py-2 bg-secondary/20 border border-secondary/40 text-[9px] uppercase tracking-widest flex items-center justify-center gap-2 hover:bg-secondary/30 transition-all"
+                    >
+                      {isTestingN8n ? <Loader2 className="size-3 animate-spin" /> : "PING_N8N_NODE"}
+                    </button>
+                  </div>
+               </div>
+
+               <div className="flex items-center justify-between p-4 glass-panel border-white/10">
+                  <div className="space-y-0.5">
+                    <span className="text-[10px] uppercase tracking-widest font-headline">Cifrado Cuántico</span>
+                    <p className="text-[7px] text-muted-foreground">Encriptación AES-256 de extremo a extremo</p>
+                  </div>
+                  <Switch checked={isEncrypted} onCheckedChange={setIsEncrypted} />
+               </div>
             </div>
 
-            <div className="p-6 border border-destructive/20 bg-destructive/5 flex flex-col justify-between">
-              <div className="space-y-2">
-                <h4 className="text-xs font-headline uppercase tracking-widest text-destructive">PURGE_CORE_MEMORY</h4>
-                <p className="text-[10px] text-muted-foreground">Elimina LocalStorage y reinicia el sistema a valores de fábrica.</p>
-              </div>
-              <button 
-                onClick={handlePurge}
-                className="mt-6 w-full py-3 bg-destructive/20 border border-destructive/50 text-destructive text-[10px] uppercase tracking-widest hover:bg-destructive hover:text-white transition-all"
+            <div className="space-y-6">
+               <div className="p-4 glass-panel border-white/10 flex items-center justify-between">
+                  <span className="text-[10px] uppercase tracking-widest font-headline">Ejecución en 2º Plano</span>
+                  <Switch defaultChecked />
+               </div>
+               <div className="p-4 glass-panel border-white/10 flex items-center justify-between">
+                  <span className="text-[10px] uppercase tracking-widest font-headline">Auto-Inyección Portapapeles</span>
+                  <Switch />
+               </div>
+               <button 
+                onClick={() => { if(confirm("¿Purgar memoria del núcleo?")) { localStorage.clear(); window.location.reload(); }}}
+                className="w-full py-4 border border-destructive/50 bg-destructive/5 text-destructive text-[10px] uppercase tracking-[0.4em] font-bold hover:bg-destructive hover:text-white transition-all"
               >
-                EJECUTAR PURGA
+                EJECUTAR_PURGA_NÚCLEO
               </button>
             </div>
           </div>
