@@ -2,7 +2,7 @@
 "use client";
 
 import React from "react";
-import { Mic, Share2, Clock, Wrench, Settings, Shield, Wifi } from "lucide-react";
+import { Mic, Share2, Clock, Wrench, Settings, Shield, ShieldCheck, Wifi, Zap } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { PanelType, N8nStatus, OrbState } from "@/app/page";
 
@@ -15,7 +15,10 @@ interface SidebarProps {
   isEncrypted: boolean;
   n8nStatus: N8nStatus;
   state: OrbState;
+  errorCount: number;
   onIssuesClick?: () => void;
+  isVpnActive: boolean;
+  onVpnToggle: () => void;
 }
 
 export function Sidebar({ 
@@ -27,7 +30,10 @@ export function Sidebar({
   isEncrypted, 
   n8nStatus, 
   state,
-  onIssuesClick 
+  errorCount,
+  onIssuesClick,
+  isVpnActive,
+  onVpnToggle
 }: SidebarProps) {
   const NavItem = ({ id, icon: Icon, label }: { id: PanelType, icon: any, label: string }) => (
     <button
@@ -50,6 +56,7 @@ export function Sidebar({
       <div className="p-10 pb-6">
         <div className="flex items-center gap-3 mb-1 group cursor-pointer">
           <div className="size-6 relative flex items-center justify-center">
+            {/* MINI ORBE LOGO REPLICADO */}
             <div className={cn(
               "absolute inset-0 rounded-full blur-[4px] transition-colors duration-500",
               state === 'listening' ? "bg-red-500/20" : "bg-primary/10"
@@ -68,13 +75,15 @@ export function Sidebar({
             )} />
 
             <div className={cn(
-              "size-1.5 rounded-full bg-white transition-all duration-300 animate-pulse",
+              "size-1.5 rounded-full transition-all duration-300 animate-pulse",
               state === 'listening' ? "bg-red-100 shadow-[0_0_10px_red]" : "bg-white shadow-[0_0_8px_hsla(var(--primary),0.8)]",
               state === 'processing' && "scale-125"
             )} />
           </div>
 
-          <h1 className="font-headline font-bold text-2xl tracking-tighter group-hover:text-primary transition-colors">ALTERCORE</h1>
+          <h1 className="font-headline font-bold text-2xl tracking-tighter group-hover:text-primary transition-colors flex items-center gap-2">
+            ALTERCORE
+          </h1>
         </div>
         <div className="text-[8px] text-muted-foreground/40 tracking-[0.3em] uppercase ml-9 flex items-center gap-2">
           <span>V6.5.0</span>
@@ -96,7 +105,7 @@ export function Sidebar({
       </nav>
 
       <div className="p-6 space-y-3">
-        <div className="px-4 mb-2 text-[8px] uppercase tracking-[0.5em] text-muted-foreground/20 font-headline">Biometría_Activa</div>
+        <div className="px-10 mb-2 text-[8px] uppercase tracking-[0.5em] text-muted-foreground/20 font-headline">Biometría_Activa</div>
         
         <div className="glass-panel p-4 border border-white/5 space-y-1">
           <div className="text-[7px] text-muted-foreground/60 uppercase tracking-widest">Tiempo_Sesión</div>
@@ -129,16 +138,29 @@ export function Sidebar({
           )} />
         </div>
 
-        <div className="pt-4 flex items-center justify-between">
-          <button 
-            onClick={onIssuesClick}
-            className="flex items-center gap-2 bg-red-500/20 text-red-500 px-3 py-1 rounded-full text-[8px] font-bold uppercase tracking-widest border border-red-500/30 transition-all hover:bg-red-500/30"
+        <div className="pt-4 flex items-center justify-between gap-2">
+          {errorCount > 0 && (
+            <button 
+              onClick={onIssuesClick}
+              className="flex-1 flex items-center justify-center gap-2 bg-red-500/20 text-red-500 px-3 py-1.5 rounded-sm text-[8px] font-bold uppercase tracking-widest border border-red-500/30 transition-all hover:bg-red-500/30"
+            >
+              <span className="size-1.5 bg-red-500 rounded-full animate-pulse" />
+              {errorCount} INCIDENCIAS
+            </button>
+          )}
+          
+          <button
+            onClick={onVpnToggle}
+            className={cn(
+              "size-8 flex items-center justify-center rounded-sm border transition-all duration-500",
+              isVpnActive 
+                ? "bg-secondary/10 border-secondary text-secondary shadow-[0_0_10px_hsla(var(--secondary),0.3)]" 
+                : "bg-white/5 border-white/10 text-muted-foreground hover:bg-white/10"
+            )}
+            title={isVpnActive ? "VPN_ACTIVA" : "VPN_INACTIVA"}
           >
-            <span className="size-2 bg-red-500 rounded-full animate-pulse" />
-            2 Issues
-            <span className="text-[10px] ml-1">×</span>
+            {isVpnActive ? <ShieldCheck className="size-4" /> : <Shield className="size-4" />}
           </button>
-          <Shield className="size-4 text-secondary/40" />
         </div>
       </div>
     </aside>

@@ -1,7 +1,7 @@
 
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { Zap } from "lucide-react";
 import { OrbitalHUD } from "@/components/AetherCore/OrbitalHUD";
 import { Sidebar } from "@/components/AetherCore/Sidebar";
@@ -14,12 +14,14 @@ import { aiCommandInterpretation } from "@/ai/flows/ai-command-interpretation";
 import { useTelemetry } from "@/hooks/use-telemetry";
 import { cn } from "@/lib/utils";
 import { Toaster } from "@/components/ui/toaster";
+import { useToast } from "@/hooks/use-toast";
 
 export type OrbState = "idle" | "listening" | "processing";
 export type PanelType = 'voice' | 'connections' | 'logs' | 'tools' | 'settings';
 export type N8nStatus = 'connected' | 'linking' | 'disconnected';
 
 export default function AlterCoreApp() {
+  const { toast } = useToast();
   const [activePanel, setActivePanel] = useState<PanelType>('voice');
   const [orbState, setOrbState] = useState<OrbState>("idle");
   const [logs, setLogs] = useState<any[]>([
@@ -36,6 +38,7 @@ export default function AlterCoreApp() {
   const [voicePitch, setVoicePitch] = useState(1);
   const [isParticlesDisabled, setIsParticlesDisabled] = useState(false);
   const [isQuantumEncrypted, setIsQuantumEncrypted] = useState(true);
+  const [isVpnActive, setIsVpnActive] = useState(false);
   const [n8nUrl, setN8nUrl] = useState("");
   const [n8nStatus, setN8nStatus] = useState<N8nStatus>('disconnected');
   
@@ -45,6 +48,11 @@ export default function AlterCoreApp() {
   const [sessionTime, setSessionTime] = useState("00h : 00m : 00s");
 
   const { battery, ping, fps } = useTelemetry();
+
+  // Calcular incidencias dinámicamente
+  const errorCount = useMemo(() => {
+    return logs.filter(log => log.type === 'error').length;
+  }, [logs]);
 
   useEffect(() => {
     setMounted(true);
@@ -87,7 +95,6 @@ export default function AlterCoreApp() {
     try {
       const interpretation = await aiCommandInterpretation({ command });
       if (interpretation.action === 'navigate' && interpretation.panelName) {
-        // Map connections correctly
         const panel = interpretation.panelName === 'status' ? 'connections' : interpretation.panelName;
         setActivePanel(panel as PanelType);
         setOrbState("idle");
@@ -106,6 +113,17 @@ export default function AlterCoreApp() {
 
   const handleIssuesClick = () => {
     setActivePanel('logs');
+  };
+
+  const handleVpnToggle = () => {
+    setIsVpnActive(!isVpnActive);
+    toast({
+      title: !isVpnActive ? "VPN_ACTIVADA" : "VPN_DESACTIVADA",
+      description: !isVpnActive 
+        ? "Protocolo de túnel seguro establecido correctamente." 
+        : "Advertencia: Conexión expuesta a nodos externos.",
+      variant: !isVpnActive ? "default" : "destructive",
+    });
   };
 
   if (!mounted) return <div className="h-screen w-full bg-[#050308]" />;
@@ -127,7 +145,10 @@ export default function AlterCoreApp() {
         isEncrypted={isQuantumEncrypted}
         n8nStatus={n8nStatus}
         state={orbState}
+        errorCount={errorCount}
         onIssuesClick={handleIssuesClick}
+        isVpnActive={isVpnActive}
+        onVpnToggle={handleVpnToggle}
       />
 
       <main className="flex-1 flex flex-col relative z-10 p-4 gap-4 overflow-hidden">
