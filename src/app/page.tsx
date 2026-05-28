@@ -28,15 +28,23 @@ export interface EphemeralMessage {
   timestamp: number;
 }
 
+export interface WindowState {
+  active: boolean;
+  isMaximized: boolean;
+  opacity: number;
+  url?: string;
+  query?: string;
+}
+
 export interface SpawnedWindows {
-  tasks: boolean;
-  weather: boolean;
-  process: boolean;
-  media: boolean;
-  youtube: boolean;
-  spotify: boolean;
-  browser: { active: boolean; url: string };
-  map: { active: boolean; query: string };
+  tasks: WindowState;
+  weather: WindowState;
+  process: WindowState;
+  media: WindowState;
+  youtube: WindowState;
+  spotify: WindowState;
+  browser: WindowState;
+  map: WindowState;
 }
 
 export default function AlterCoreApp() {
@@ -62,16 +70,16 @@ export default function AlterCoreApp() {
 
   const [ephemeralMessages, setEphemeralMessages] = useState<EphemeralMessage[]>([]);
   
-  // Dynamic Windows State
+  // Dynamic Windows State con soporte para opacidad y maximizado
   const [spawnedWindows, setSpawnedWindows] = useState<SpawnedWindows>({
-    tasks: false,
-    weather: false,
-    process: false,
-    media: false,
-    youtube: false,
-    spotify: false,
-    browser: { active: false, url: "" },
-    map: { active: false, query: "" }
+    tasks: { active: false, isMaximized: false, opacity: 60 },
+    weather: { active: false, isMaximized: false, opacity: 60 },
+    process: { active: false, isMaximized: false, opacity: 80 },
+    media: { active: false, isMaximized: false, opacity: 60 },
+    youtube: { active: false, isMaximized: false, opacity: 60, url: "" },
+    spotify: { active: false, isMaximized: false, opacity: 60, url: "" },
+    browser: { active: false, isMaximized: false, opacity: 60, url: "" },
+    map: { active: false, isMaximized: false, opacity: 60, query: "" }
   });
 
   const { battery, ping, fps } = useTelemetry();
@@ -155,32 +163,62 @@ export default function AlterCoreApp() {
     addEphemeralMessage(command, 'user');
     setOrbState("processing");
 
-    // Intent-Based UI Detection
-    if (/abre youtube|pon video/.test(cmd)) setSpawnedWindows(p => ({...p, youtube: true}));
-    if (/abre spotify|pon musica/.test(cmd)) setSpawnedWindows(p => ({...p, spotify: true}));
+    // Lógica de Ejecución Directa (Reproducción Dinámica)
+    const playYoutubeMatch = cmd.match(/reproduce (.+) en youtube|pon (.+) en youtube/);
+    if (playYoutubeMatch) {
+      const query = playYoutubeMatch[1] || playYoutubeMatch[2];
+      const searchUrl = `https://www.youtube.com/embed?listType=search&list=${encodeURIComponent(query)}&autoplay=1`;
+      setSpawnedWindows(p => ({...p, youtube: { ...p.youtube, active: true, url: searchUrl }}));
+      addLog(`REPRODUCIENDO EN YOUTUBE: ${query.toUpperCase()}`, "success");
+    }
+
+    const playSpotifyMatch = cmd.match(/reproduce (.+) en spotify|pon (.+) en spotify/);
+    if (playSpotifyMatch) {
+       // En un flujo real, aquí llamaríamos a n8n para buscar el ID de Spotify
+       // Por ahora inyectamos el reproductor de búsqueda o una playlist sugerida
+       const query = playSpotifyMatch[1] || playSpotifyMatch[2];
+       setSpawnedWindows(p => ({...p, spotify: { ...p.spotify, active: true, url: `https://open.spotify.com/embed/search/${encodeURIComponent(query)}` }}));
+       addLog(`BUSCANDO EN SPOTIFY: ${query.toUpperCase()}`, "success");
+    }
+
+    // Comandos de Apertura Base
+    if (/abre youtube/.test(cmd) && !playYoutubeMatch) {
+      setSpawnedWindows(p => ({...p, youtube: { ...p.youtube, active: true, url: "https://www.youtube.com/embed?autoplay=1" }}));
+    }
+    if (/abre spotify/.test(cmd) && !playSpotifyMatch) {
+      setSpawnedWindows(p => ({...p, spotify: { ...p.spotify, active: true, url: "https://open.spotify.com/embed/playlist/37i9dQZF1DX4t9Ty0S1mR" }}));
+    }
     
     const browserMatch = cmd.match(/navega a (.+)/);
     if (browserMatch) {
-      setSpawnedWindows(p => ({...p, browser: { active: true, url: browserMatch[1].startsWith('http') ? browserMatch[1] : `https://${browserMatch[1]}` }}));
+      setSpawnedWindows(p => ({...p, browser: { ...p.browser, active: true, url: browserMatch[1].startsWith('http') ? browserMatch[1] : `https://${browserMatch[1]}` }}));
     }
 
     const mapMatch = cmd.match(/mapa de (.+)|donde esta (.+)/);
     if (mapMatch) {
-      setSpawnedWindows(p => ({...p, map: { active: true, query: mapMatch[1] || mapMatch[2] }}));
+      setSpawnedWindows(p => ({...p, map: { ...p.map, active: true, query: mapMatch[1] || mapMatch[2] }}));
     }
 
-    // Comandos de Base
-    if (/tarea|notion|calendario/.test(cmd)) setSpawnedWindows(p => ({...p, tasks: true}));
-    if (/tiempo|clima|temperatura/.test(cmd)) setSpawnedWindows(p => ({...p, weather: true}));
-    if (/envia|correo|email|telegram/.test(cmd)) setSpawnedWindows(p => ({...p, process: true}));
+    if (/tarea|notion|calendario/.test(cmd)) setSpawnedWindows(p => ({...p, tasks: { ...p.tasks, active: true }}));
+    if (/tiempo|clima|temperatura/.test(cmd)) setSpawnedWindows(p => ({...p, weather: { ...p.weather, active: true }}));
+    if (/envia|correo|email|telegram/.test(cmd)) setSpawnedWindows(p => ({...p, process: { ...p.process, active: true }}));
     
     if (/cierra/.test(cmd)) {
-      if (/clima|tiempo/.test(cmd)) setSpawnedWindows(p => ({...p, weather: false, map: { active: false, query: "" }}));
-      if (/tarea|calendario/.test(cmd)) setSpawnedWindows(p => ({...p, tasks: false}));
-      if (/musica|spotify/.test(cmd)) setSpawnedWindows(p => ({...p, spotify: false}));
-      if (/video|youtube/.test(cmd)) setSpawnedWindows(p => ({...p, youtube: false}));
-      if (/navegador|web/.test(cmd)) setSpawnedWindows(p => ({...p, browser: { active: false, url: "" }}));
-      if (/todo/.test(cmd)) setSpawnedWindows({ tasks: false, weather: false, process: false, media: false, youtube: false, spotify: false, browser: { active: false, url: "" }, map: { active: false, query: "" } });
+      if (/clima|tiempo/.test(cmd)) setSpawnedWindows(p => ({...p, weather: { ...p.weather, active: false }, map: { ...p.map, active: false }}));
+      if (/tarea|calendario/.test(cmd)) setSpawnedWindows(p => ({...p, tasks: { ...p.tasks, active: false }}));
+      if (/musica|spotify/.test(cmd)) setSpawnedWindows(p => ({...p, spotify: { ...p.spotify, active: false }}));
+      if (/video|youtube/.test(cmd)) setSpawnedWindows(p => ({...p, youtube: { ...p.youtube, active: false }}));
+      if (/navegador|web/.test(cmd)) setSpawnedWindows(p => ({...p, browser: { ...p.browser, active: false }}));
+      if (/todo/.test(cmd)) setSpawnedWindows({
+        tasks: { ...spawnedWindows.tasks, active: false },
+        weather: { ...spawnedWindows.weather, active: false },
+        process: { ...spawnedWindows.process, active: false },
+        media: { ...spawnedWindows.media, active: false },
+        youtube: { ...spawnedWindows.youtube, active: false },
+        spotify: { ...spawnedWindows.spotify, active: false },
+        browser: { ...spawnedWindows.browser, active: false },
+        map: { ...spawnedWindows.map, active: false }
+      });
     }
 
     if (/optimiza|revisa|diagnóstico|sistema/.test(cmd)) {
@@ -211,42 +249,23 @@ export default function AlterCoreApp() {
     addLog("CIERRE DE CANAL POR SILENCIO", "warn");
   };
 
-  const handleIssuesClick = () => {
-    setActivePanel('logs');
-  };
-
-  const handleVpnToggle = () => {
-    const newState = !isVpnActive;
-    setIsVpnActive(newState);
-    addLog(newState ? "TÚNEL VPN ESTABLECIDO" : "TÚNEL VPN DESCONECTADO", newState ? "success" : "warn");
-    toast({
-      title: newState ? "VPN_ACTIVADA" : "VPN_DESACTIVADA",
-      description: newState 
-        ? "Protocolo de túnel seguro establecido correctamente." 
-        : "Advertencia: Conexión expuesta a nodos externos.",
-      variant: newState ? "default" : "destructive",
-    });
-  };
-
-  const clearLogs = () => {
-    setLogs([]);
-  };
-
-  const closeWindow = (name: keyof SpawnedWindows) => {
-    if (typeof spawnedWindows[name] === 'object') {
-       setSpawnedWindows(p => ({ ...p, [name]: { ...p[name] as object, active: false } }));
-    } else {
-       setSpawnedWindows(p => ({ ...p, [name]: false }));
-    }
+  const updateWindowState = (name: keyof SpawnedWindows, updates: Partial<WindowState>) => {
+    setSpawnedWindows(prev => ({
+      ...prev,
+      [name]: { ...prev[name], ...updates }
+    }));
   };
 
   if (!mounted) return <div className="h-screen w-full bg-[#050308]" />;
+
+  const isTheaterMode = Object.values(spawnedWindows).some(w => w.active && w.isMaximized);
 
   return (
     <div 
       className={cn(
         "relative flex h-screen w-full tech-bg overflow-hidden text-foreground font-body transition-all duration-500",
-        isCRTActive && "scanlines"
+        isCRTActive && "scanlines",
+        isTheaterMode && "brightness-[0.3] contrast-[1.2]"
       )}
       data-theme={theme}
     >
@@ -260,37 +279,36 @@ export default function AlterCoreApp() {
         n8nStatus={n8nStatus}
         state={orbState}
         errorCount={errorCount}
-        onIssuesClick={handleIssuesClick}
+        onIssuesClick={() => setActivePanel('logs')}
         isVpnActive={isVpnActive}
-        onVpnToggle={handleVpnToggle}
+        onVpnToggle={() => setIsVpnActive(!isVpnActive)}
       />
 
       <main className={cn(
         "flex-1 flex flex-col relative z-10 p-6 pb-0 gap-6 overflow-hidden transition-all duration-700 ease-[cubic-bezier(0.19,1,0.22,1)]",
-        spawnedWindows.tasks && "pr-[340px]",
-        (spawnedWindows.weather || spawnedWindows.map.active) && "pl-[340px]"
+        spawnedWindows.tasks.active && "pr-[340px]",
+        (spawnedWindows.weather.active || spawnedWindows.map.active) && "pl-[340px]",
+        isTheaterMode && "p-0"
       )}>
-        <header className="h-14 glass-panel flex items-center justify-between px-8 border border-white/5 bg-black/40 rounded-[24px] shrink-0">
-          <div className="flex items-center gap-4 text-[10px] tracking-[0.4em] uppercase text-primary font-headline animate-pulse">
-            <Zap className="size-3 fill-primary" />
-            ALTERCORE // {activePanel === 'voice' ? 'NÚCLEO NEURAL' : activePanel === 'connections' ? 'CONEXIONES' : activePanel === 'tools' ? 'DIAGNÓSTICO' : activePanel === 'logs' ? 'HISTORIAL' : 'CONFIGURACIÓN'}
-          </div>
-          
-          <div className="flex gap-8 items-center font-code text-[10px] tracking-[0.2em] text-muted-foreground">
-            <div className="flex items-center gap-2">
-              <span className="opacity-40 uppercase">Sincronización:</span>
-              <span className="text-primary font-bold text-xs">[ {currentTime} ]</span>
+        {!isTheaterMode && (
+          <header className="h-14 glass-panel flex items-center justify-between px-8 border border-white/5 bg-black/40 rounded-[24px] shrink-0">
+            <div className="flex items-center gap-4 text-[10px] tracking-[0.4em] uppercase text-primary font-headline animate-pulse">
+              <Zap className="size-3 fill-primary" />
+              ALTERCORE // {activePanel.toUpperCase()}
             </div>
-            <div className="flex items-center gap-2">
-              <span className="opacity-40 uppercase">Calendario:</span>
-              <span className="text-foreground/80 text-xs">[ {currentDate} ]</span>
+            
+            <div className="flex gap-8 items-center font-code text-[10px] tracking-[0.2em] text-muted-foreground">
+              <div className="flex items-center gap-2">
+                <span className="opacity-40 uppercase">Sincronización:</span>
+                <span className="text-primary font-bold text-xs">[ {currentTime} ]</span>
+              </div>
             </div>
-          </div>
-        </header>
+          </header>
+        )}
 
         {/* HUD DE TRANSCRIPCIÓN EFÍMERA GLOBAL */}
-        {activePanel === 'voice' && (
-          <div className="absolute inset-x-0 bottom-[180px] pointer-events-none z-[110] flex flex-col justify-end px-8 max-w-4xl mx-auto overflow-visible">
+        {activePanel === 'voice' && !isTheaterMode && (
+          <div className="absolute inset-x-0 bottom-[160px] pointer-events-none z-[110] flex flex-col justify-end px-8 max-w-4xl mx-auto overflow-visible">
             <div className="flex flex-col-reverse gap-6 overflow-visible">
               {ephemeralMessages.map((msg) => (
                 <div 
@@ -315,8 +333,8 @@ export default function AlterCoreApp() {
         <div className="flex-1 flex items-center justify-center relative overflow-hidden">
           <div className={cn(
             "w-full h-full max-w-7xl mx-auto flex flex-col items-center justify-center transition-all duration-500",
-            activePanel !== 'voice' && "opacity-0 scale-95 pointer-events-none absolute inset-0",
-            activePanel === 'voice' && "opacity-100 scale-100 relative"
+            (activePanel !== 'voice' || isTheaterMode) && "opacity-0 scale-95 pointer-events-none absolute inset-0",
+            activePanel === 'voice' && !isTheaterMode && "opacity-100 scale-100 relative"
           )}>
             <OrbitalHUD state={orbState} isParticlesDisabled={isParticlesDisabled} />
           </div>
@@ -359,12 +377,12 @@ export default function AlterCoreApp() {
             activePanel === 'logs' && "opacity-100 translate-x-0 relative"
           )}>
             <div className="w-full h-full glass-panel p-2 rounded-3xl border border-white/5">
-              <SystemLogs logs={logs} onClearLogs={clearLogs} />
+              <SystemLogs logs={logs} onClearLogs={() => setLogs([])} />
             </div>
           </div>
         </div>
 
-        {activePanel === 'voice' && (
+        {activePanel === 'voice' && !isTheaterMode && (
           <div className="pb-12 px-4 w-full max-w-3xl mx-auto flex flex-col gap-4 animate-in fade-in slide-in-from-bottom-10 duration-700 relative z-[120]">
             <CommandInput 
               onCommand={handleCommand} 
@@ -381,10 +399,12 @@ export default function AlterCoreApp() {
         {/* Dynamic Window Manager */}
         <DynamicWindowManager 
           windows={spawnedWindows} 
-          onClose={closeWindow} 
+          updateWindowState={updateWindowState}
+          onClose={(name) => updateWindowState(name, { active: false, isMaximized: false })} 
         />
       </main>
       <Toaster />
     </div>
   );
 }
+
