@@ -132,14 +132,12 @@ export function CommandInput({
   };
 
   const handleMicToggle = () => {
-    // Si ya está escuchando o el ref indica actividad, detenemos.
     if (isListening || isActiveRef.current) {
       setIsPaused(true);
       stopListening();
     } else {
       if (recognitionRef.current) {
         try {
-          // Doble verificación del estado interno antes de iniciar
           recognitionRef.current.start();
         } catch (e: any) {
           if (e.name === 'InvalidStateError') {
@@ -166,20 +164,19 @@ export function CommandInput({
       <div className="text-[8px] uppercase tracking-[0.4em] text-primary/40 font-headline mb-3 px-4 flex justify-between">
         <span>INTERFAZ DE ENTRADA NEURAL // ALTER_NODE_09</span>
         <div className="flex gap-4">
-           {isPaused && <span className="text-yellow-500 animate-pulse tracking-widest">PAUSA_VOCAL_ACTIVA</span>}
-           {isListening && <span className="text-red-500 animate-pulse">CAPTURA_ACTIVA...</span>}
+           {isPaused && <span className="text-yellow-500 animate-pulse tracking-widest">CAPTURA_DETENIDA</span>}
+           {isListening && <span className="text-red-500 animate-pulse font-bold">GRABANDO_AUDIO...</span>}
         </div>
       </div>
 
       <form onSubmit={handleSubmit} className="flex items-center gap-4 px-2">
-        {/* BOTÓN DE ALTAVOZ INTELIGENTE (MUTE) */}
         <button
           type="button"
           onClick={handleMuteToggle}
           className={cn(
             "p-3 rounded-xl transition-all relative overflow-hidden",
             isSilent 
-              ? "bg-red-500/20 text-[#FF0055] border border-[#FF0055]/40 shadow-[0_0_15px_rgba(255,0,85,0.4)]" 
+              ? "bg-red-500/20 text-red-500 border border-red-500/40 shadow-[0_0_15px_rgba(239,68,68,0.4)]" 
               : "bg-primary/10 text-primary hover:bg-primary/20 border border-transparent"
           )}
           title={isSilent ? "AUDIO_MUTEADO" : "AUDIO_ACTIVO"}
@@ -187,22 +184,27 @@ export function CommandInput({
           {isSilent ? <VolumeX className="size-5" /> : <Volume2 className="size-5" />}
         </button>
 
-        {/* BOTÓN DE MICRÓFONO DINÁMICO */}
         <button
           type="button"
           onClick={handleMicToggle}
           disabled={isProcessing}
           className={cn(
-            "p-3 rounded-xl transition-all relative overflow-hidden",
+            "p-3 rounded-xl transition-all relative overflow-hidden group/mic",
             isListening 
-              ? "bg-primary/20 text-primary border border-primary/40 shadow-[0_0_15px_hsla(var(--primary),0.4)]" 
+              ? "bg-red-500/20 text-red-500 border border-red-500/40 shadow-[0_0_20px_rgba(239,68,68,0.6)]" 
               : isPaused 
                 ? "bg-yellow-500/20 text-yellow-500 border border-yellow-500/40 animate-pulse"
                 : "bg-primary/10 text-primary hover:bg-primary/20"
           )}
         >
-          {isListening ? <Square className="size-5 fill-primary" /> : <Mic className={cn("size-5", isListening && "animate-pulse")} />}
-          {isListening && <div className="absolute inset-0 bg-primary/10 animate-ping opacity-20" />}
+          {isListening ? (
+            <div className="relative flex items-center justify-center">
+              <Square className="size-5 fill-red-500 animate-pulse" />
+              <div className="absolute -inset-2 bg-red-500/20 rounded-full animate-ping" />
+            </div>
+          ) : (
+            <Mic className="size-5 transition-transform group-hover/mic:scale-110" />
+          )}
         </button>
 
         <div className="flex-1 flex items-center gap-3 bg-white/5 border border-white/5 rounded-xl px-4 py-2 transition-all focus-within:border-primary/40">
