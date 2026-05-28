@@ -24,6 +24,7 @@ export function CommandInput({
   const recognitionRef = useRef<any>(null);
   const silenceTimerRef = useRef<NodeJS.Timeout | null>(null);
   const hasCapturedSpeech = useRef(false);
+  const isActiveRef = useRef(false);
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -35,6 +36,7 @@ export function CommandInput({
         recognitionRef.current.lang = 'es-ES';
 
         recognitionRef.current.onstart = () => {
+          isActiveRef.current = true;
           setIsListening(true);
           hasCapturedSpeech.current = false;
           onListeningStart();
@@ -59,16 +61,22 @@ export function CommandInput({
         };
 
         recognitionRef.current.onend = () => {
-          if (!hasCapturedSpeech.current && isListening) {
-            onSilence?.();
-          }
+          const wasListening = isActiveRef.current;
+          isActiveRef.current = false;
           setIsListening(false);
           onListeningEnd();
+          
+          if (!hasCapturedSpeech.current && wasListening) {
+            onSilence?.();
+          }
+          
           if (silenceTimerRef.current) clearTimeout(silenceTimerRef.current);
         };
 
         recognitionRef.current.onerror = (event: any) => {
-          console.error("Speech Recognition Error:", event.error);
+          if (event.error !== 'no-speech') {
+            console.error("Speech Recognition Error:", event.error);
+          }
           stopListening();
         };
       }
@@ -76,19 +84,22 @@ export function CommandInput({
     return () => {
       if (silenceTimerRef.current) clearTimeout(silenceTimerRef.current);
     };
-  }, [onCommand, onListeningStart, onListeningEnd, onSilence, isListening]);
+  }, [onCommand, onListeningStart, onListeningEnd, onSilence]);
 
   const resetSilenceTimer = () => {
     if (silenceTimerRef.current) clearTimeout(silenceTimerRef.current);
     silenceTimerRef.current = setTimeout(() => {
-      if (isListening) {
+      if (isActiveRef.current) {
         stopListening();
       }
     }, 5000);
   };
 
   const stopListening = () => {
-    recognitionRef.current?.stop();
+    if (isActiveRef.current) {
+      recognitionRef.current?.stop();
+    }
+    isActiveRef.current = false;
     setIsListening(false);
     onListeningEnd();
   };
@@ -102,13 +113,15 @@ export function CommandInput({
   };
 
   const handleMicToggle = () => {
-    if (isListening) {
+    if (isActiveRef.current) {
       stopListening();
     } else {
       try {
         recognitionRef.current?.start();
       } catch (e) {
-        console.error("Mic start failed:", e);
+        // Si hay un error al iniciar, intentamos resetear el estado
+        isActiveRef.current = false;
+        setIsListening(false);
       }
     }
   };
