@@ -67,7 +67,9 @@ export function CommandInput({ onCommand, isProcessing, onListeningStart, onList
   const resetSilenceTimer = () => {
     if (silenceTimerRef.current) clearTimeout(silenceTimerRef.current);
     silenceTimerRef.current = setTimeout(() => {
-      if (isListening) stopListening();
+      if (isListening) {
+        stopListening();
+      }
     }, 5000);
   };
 

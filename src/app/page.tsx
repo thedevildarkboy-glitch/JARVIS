@@ -21,7 +21,12 @@ export type N8nStatus = 'connected' | 'linking' | 'disconnected';
 export default function AlterCoreApp() {
   const [activePanel, setActivePanel] = useState<PanelType>('voice');
   const [orbState, setOrbState] = useState<OrbState>("idle");
-  const [logs, setLogs] = useState<any[]>([]);
+  const [logs, setLogs] = useState<any[]>([
+    { timestamp: "10:24:01", message: "Núcleo neural iniciado correctamente", type: "success" },
+    { timestamp: "10:25:33", message: "Advertencia: Latencia detectada en nodo n8n", type: "warn" },
+    { timestamp: "10:26:12", message: "Falla en protocolo de encriptación secundario", type: "error" },
+    { timestamp: "10:27:00", message: "Conexión SSL interrumpida en vector 0x44", type: "error" },
+  ]);
   const [theme, setTheme] = useState("default");
   
   const [isGlitchActive, setIsGlitchActive] = useState(false);
@@ -44,6 +49,8 @@ export default function AlterCoreApp() {
     setMounted(true);
     const savedTheme = localStorage.getItem('altercore_theme');
     if (savedTheme) setTheme(savedTheme);
+    const savedN8n = localStorage.getItem('altercore_n8n_url');
+    if (savedN8n) setN8nUrl(savedN8n);
   }, []);
 
   useEffect(() => {
@@ -89,6 +96,11 @@ export default function AlterCoreApp() {
     }
   };
 
+  const handleIssuesClick = () => {
+    setActivePanel('logs');
+    // En una implementación real, aquí se pasaría un prop de filtro a SystemLogs
+  };
+
   if (!mounted) return <div className="h-screen w-full bg-[#050308]" />;
 
   return (
@@ -108,6 +120,7 @@ export default function AlterCoreApp() {
         isEncrypted={isQuantumEncrypted}
         n8nStatus={n8nStatus}
         state={orbState}
+        onIssuesClick={handleIssuesClick}
       />
 
       <main className="flex-1 flex flex-col relative z-10 p-4 gap-4 overflow-hidden">

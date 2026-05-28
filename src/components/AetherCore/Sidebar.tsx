@@ -14,9 +14,20 @@ interface SidebarProps {
   isEncrypted: boolean;
   n8nStatus: N8nStatus;
   state: OrbState;
+  onIssuesClick?: () => void;
 }
 
-export function Sidebar({ activePanel, setActivePanel, sessionTime, battery, ping, isEncrypted, n8nStatus, state }: SidebarProps) {
+export function Sidebar({ 
+  activePanel, 
+  setActivePanel, 
+  sessionTime, 
+  battery, 
+  ping, 
+  isEncrypted, 
+  n8nStatus, 
+  state,
+  onIssuesClick 
+}: SidebarProps) {
   const NavItem = ({ id, icon: Icon, label }: { id: PanelType, icon: any, label: string }) => (
     <button
       onClick={() => setActivePanel(id)}
@@ -104,7 +115,10 @@ export function Sidebar({ activePanel, setActivePanel, sessionTime, battery, pin
         </div>
 
         <div className="pt-4 flex items-center justify-between">
-          <button className="flex items-center gap-2 bg-red-500/20 text-red-500 px-3 py-1 rounded-full text-[8px] font-bold uppercase tracking-widest border border-red-500/30 transition-all hover:bg-red-500/30">
+          <button 
+            onClick={onIssuesClick}
+            className="flex items-center gap-2 bg-red-500/20 text-red-500 px-3 py-1 rounded-full text-[8px] font-bold uppercase tracking-widest border border-red-500/30 transition-all hover:bg-red-500/30"
+          >
             <span className="size-2 bg-red-500 rounded-full animate-pulse" />
             2 Issues
             <span className="text-[10px] ml-1">×</span>
