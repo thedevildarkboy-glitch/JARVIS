@@ -216,6 +216,28 @@ export default function AlterCoreApp() {
           </div>
         </header>
 
+        {/* HUD DE TRANSCRIPCIÓN EFÍMERA GLOBAL - POSICIONADO SOBRE EL ORBE */}
+        {activePanel === 'voice' && (
+          <div className="absolute inset-x-0 bottom-[35%] top-[20%] pointer-events-none z-[100] flex flex-col justify-end px-8 max-w-4xl mx-auto overflow-visible">
+            <div className="flex flex-col-reverse gap-4 overflow-visible">
+              {ephemeralMessages.map((msg) => (
+                <div 
+                  key={msg.id} 
+                  className={cn(
+                    "text-sm tracking-[0.2em] font-headline uppercase animate-holographic-evaporate holo-text-gradient max-w-2xl px-4 py-2",
+                    msg.type === 'user' ? "self-start bg-primary/5 rounded-r-lg border-l border-primary/20" : "self-end text-right bg-white/5 rounded-l-lg border-r border-white/10"
+                  )}
+                >
+                  <span className="opacity-40 block text-[10px] mb-1">
+                    {msg.type === 'user' ? 'TU_PENSAMIENTO:' : 'SISTEMA_IA:'}
+                  </span>
+                  {msg.text}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
         <div className="flex-1 flex items-center justify-center relative overflow-hidden">
           <div className={cn(
             "w-full h-full max-w-7xl mx-auto flex flex-col items-center justify-center transition-all duration-500",
@@ -269,23 +291,7 @@ export default function AlterCoreApp() {
         </div>
 
         {activePanel === 'voice' && (
-          <div className="pb-8 px-4 w-full max-w-3xl mx-auto flex flex-col gap-4 animate-in fade-in slide-in-from-bottom-10 duration-700 relative z-[100]">
-            {/* DYNAMIC_SYNAPSE_FEED: HUD DE TRANSCRIPCIÓN EFÍMERA */}
-            <div className="flex flex-col-reverse gap-3 min-h-[160px] justify-start overflow-visible pointer-events-none bg-transparent border-none shadow-none relative z-50">
-              {ephemeralMessages.map((msg) => (
-                <div 
-                  key={msg.id} 
-                  className={cn(
-                    "text-xs tracking-[0.2em] font-headline uppercase animate-holographic-evaporate holo-text-gradient",
-                    msg.type === 'user' ? "self-start" : "self-end text-right"
-                  )}
-                >
-                  <span className="opacity-40 mr-2">{msg.type === 'user' ? 'TU_PENSAMIENTO:' : 'SISTEMA_IA:'}</span>
-                  {msg.text}
-                </div>
-              ))}
-            </div>
-
+          <div className="pb-8 px-4 w-full max-w-3xl mx-auto flex flex-col gap-4 animate-in fade-in slide-in-from-bottom-10 duration-700 relative z-[110]">
             <CommandInput 
               onCommand={handleCommand} 
               isProcessing={orbState === 'processing'}
@@ -295,7 +301,7 @@ export default function AlterCoreApp() {
               onListeningEnd={() => setOrbState('idle')}
               onSilence={handleSilence}
               onInterimResult={(text) => {
-                // Opcional: Podríamos mostrar el texto en tiempo real aquí si quisiéramos una respuesta instantánea
+                // Podríamos mostrar esto en el HUD efímero si quisiéramos tiempo real
               }}
             />
           </div>
