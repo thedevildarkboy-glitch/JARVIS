@@ -1,7 +1,8 @@
+
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
-import { Clock, Calendar, Zap, ShieldCheck } from "lucide-react";
+import React, { useState, useEffect, useCallback, useMemo } from "react";
+import { Clock, Calendar, Zap, ShieldCheck, Wifi } from "lucide-react";
 import { OrbitalHUD } from "@/components/AetherCore/OrbitalHUD";
 import { Sidebar } from "@/components/AetherCore/Sidebar";
 import { CoreConfig } from "@/components/AetherCore/CoreConfig";
@@ -15,34 +16,42 @@ import { cn } from "@/lib/utils";
 
 export type OrbState = "idle" | "listening" | "processing";
 export type PanelType = 'voice' | 'status' | 'logs' | 'tools' | 'settings';
+export type N8nStatus = 'connected' | 'linking' | 'disconnected';
 
 export default function AlterCoreApp() {
   const [activePanel, setActivePanel] = useState<PanelType>('voice');
   const [orbState, setOrbState] = useState<OrbState>("idle");
   const [logs, setLogs] = useState<any[]>([]);
   const [theme, setTheme] = useState("default");
+  
+  // Persisted Settings
   const [isGlitchActive, setIsGlitchActive] = useState(false);
   const [isCRTActive, setIsCRTActive] = useState(true);
   const [isSilent, setIsSilent] = useState(false);
   const [voicePitch, setVoicePitch] = useState(1);
   const [isParticlesDisabled, setIsParticlesDisabled] = useState(false);
   const [isQuantumEncrypted, setIsQuantumEncrypted] = useState(true);
+  const [n8nUrl, setN8nUrl] = useState("");
+  const [n8nStatus, setN8nStatus] = useState<N8nStatus>('disconnected');
   
-  const [sessionStartTime, setSessionStartTime] = useState<number | null>(null);
-  const [fatigueLevel, setFatigueLevel] = useState(0); 
-  const [currentTime, setCurrentTime] = useState<string>("");
-  const [currentDate, setCurrentDate] = useState<string>("");
+  // Client-only State for Hydration
+  const [mounted, setMounted] = useState(false);
+  const [currentTime, setCurrentTime] = useState("");
+  const [currentDate, setCurrentDate] = useState("");
+  const [sessionTime, setSessionTime] = useState("00h : 00m : 00s");
 
   const { battery, ping, fps } = useTelemetry();
 
-  // Load persistence
+  // Initialization & Persistence
   useEffect(() => {
+    setMounted(true);
     const savedTheme = localStorage.getItem('altercore_theme');
     const savedGlitch = localStorage.getItem('altercore_glitch') === 'true';
     const savedCRT = localStorage.getItem('altercore_crt') !== 'false';
     const savedSilent = localStorage.getItem('altercore_silent') === 'true';
     const savedPitch = parseFloat(localStorage.getItem('altercore_pitch') || '1');
     const savedParticles = localStorage.getItem('altercore_particles_disabled') === 'true';
+    const savedN8nUrl = localStorage.getItem('altercore_n8n_url') || "";
 
     if (savedTheme) setTheme(savedTheme);
     setIsGlitchActive(savedGlitch);
@@ -50,30 +59,32 @@ export default function AlterCoreApp() {
     setIsSilent(savedSilent);
     setVoicePitch(savedPitch);
     setIsParticlesDisabled(savedParticles);
+    setN8nUrl(savedN8nUrl);
+    if (savedN8nUrl) setN8nStatus('connected');
   }, []);
 
+  // Clocks and Timers
   useEffect(() => {
-    setSessionStartTime(Date.now());
+    if (!mounted) return;
     
-    const updateDateTime = () => {
+    const startTime = Date.now();
+    
+    const update = () => {
       const now = new Date();
       setCurrentTime(now.toLocaleTimeString('en-GB', { hour12: false }));
       setCurrentDate(now.toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' }));
+      
+      const elapsed = Date.now() - startTime;
+      const h = Math.floor(elapsed / 3600000).toString().padStart(2, '0');
+      const m = Math.floor((elapsed % 3600000) / 60000).toString().padStart(2, '0');
+      const s = Math.floor((elapsed % 60000) / 1000).toString().padStart(2, '0');
+      setSessionTime(`${h}h : ${m}m : ${s}s`);
     };
-    updateDateTime();
-    const clockTimer = setInterval(updateDateTime, 1000);
-    
-    return () => clearInterval(clockTimer);
-  }, []);
 
-  useEffect(() => {
-    if (!sessionStartTime) return;
-    const fatigueTimer = setInterval(() => {
-      const elapsed = Math.floor((Date.now() - sessionStartTime) / 60000);
-      setFatigueLevel(elapsed);
-    }, 60000);
-    return () => clearInterval(fatigueTimer);
-  }, [sessionStartTime]);
+    const timer = setInterval(update, 1000);
+    update();
+    return () => clearInterval(timer);
+  }, [mounted]);
 
   const addLog = useCallback((message: string, type: string = 'info') => {
     const timestamp = new Date().toLocaleTimeString('en-GB', { hour12: false });
@@ -81,10 +92,9 @@ export default function AlterCoreApp() {
   }, []);
 
   const speak = (text: string) => {
-    if (isSilent) return;
+    if (isSilent || !mounted) return;
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.pitch = voicePitch;
-    utterance.rate = 1;
     utterance.lang = 'es-ES';
     utterance.onstart = () => setOrbState("processing");
     utterance.onend = () => setOrbState("idle");
@@ -112,10 +122,12 @@ export default function AlterCoreApp() {
     }
   };
 
+  if (!mounted) return <div className="h-screen w-full bg-background" />;
+
   return (
     <div 
       className={cn(
-        "relative flex h-screen w-full bg-background overflow-hidden text-foreground font-body",
+        "relative flex h-screen w-full bg-[#050308] overflow-hidden text-foreground font-body",
         isCRTActive && "scanlines"
       )}
       data-theme={theme}
@@ -123,16 +135,17 @@ export default function AlterCoreApp() {
       <Sidebar 
         activePanel={activePanel} 
         setActivePanel={setActivePanel} 
-        fatigueLevel={fatigueLevel}
+        sessionTime={sessionTime}
         battery={battery}
         isEncrypted={isQuantumEncrypted}
+        n8nStatus={n8nStatus}
       />
 
       <main className="flex-1 flex flex-col relative z-10 overflow-hidden">
         <header className="h-16 glass-panel flex items-center justify-between px-10 border-b border-white/5">
           <div className="flex items-center gap-6">
             <div className={cn(
-              "text-[11px] font-headline tracking-[0.4em] uppercase text-primary transition-all flex items-center gap-2",
+              "text-[10px] font-headline tracking-[0.4em] uppercase text-primary transition-all flex items-center gap-2",
               isGlitchActive && "glitch-text"
             )}>
               <Zap className="size-3" />
@@ -140,32 +153,29 @@ export default function AlterCoreApp() {
             </div>
           </div>
           
-          <div className="flex gap-8 items-center">
-            <div className="flex flex-col items-end gap-0.5">
-              <div className="flex items-center gap-2 text-[12px] font-code text-primary font-bold tracking-widest">
-                <Clock className="size-3" />
-                <span>{currentTime || "--:--:--"}</span>
-              </div>
-              <div className="flex items-center gap-2 text-[8px] font-code text-muted-foreground uppercase tracking-[0.2em]">
-                <Calendar className="size-2" />
-                <span>{currentDate || "--/--/----"}</span>
-              </div>
+          <div className="flex gap-10 items-center font-code text-[11px] tracking-[0.2em] text-muted-foreground">
+            <div className="flex items-center gap-2">
+              <span className="text-[9px] opacity-40">TIME:</span>
+              <span className="text-primary font-bold">[ {currentTime} ]</span>
             </div>
-            <div className="h-8 w-px bg-white/10" />
-            <div className="flex gap-4 text-[10px] font-code text-muted-foreground uppercase tracking-widest">
-              <div className="flex gap-1.5 items-center">
-                <div className={cn("size-1.5 rounded-full", ping < 100 ? "bg-secondary" : "bg-destructive")} />
-                <span>LINK: {ping}MS</span>
-              </div>
+            <div className="flex items-center gap-2">
+              <span className="text-[9px] opacity-40">DATE:</span>
+              <span>[ {currentDate} ]</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="text-[9px] opacity-40">PING:</span>
+              <span className={cn(ping > 150 ? "text-destructive" : "text-secondary")}>
+                [ {ping}MS ]
+              </span>
             </div>
           </div>
         </header>
 
         <div className="flex-1 flex items-center justify-center p-8 relative overflow-hidden">
-          <div className="w-full max-w-[1200px] h-full flex flex-col items-center">
+          <div className="w-full max-w-[1400px] h-full flex flex-col items-center">
             
             {activePanel === 'voice' && (
-              <div className="w-full h-full flex items-center justify-center relative">
+              <div className="w-full h-full flex flex-col items-center justify-center relative animate-in fade-in zoom-in duration-700">
                 <OrbitalHUD state={orbState} isParticlesDisabled={isParticlesDisabled} />
               </div>
             )}
@@ -186,6 +196,9 @@ export default function AlterCoreApp() {
                 setIsParticlesDisabled={(v) => { setIsParticlesDisabled(v); localStorage.setItem('altercore_particles_disabled', v.toString()); }}
                 isEncrypted={isQuantumEncrypted}
                 setIsEncrypted={setIsQuantumEncrypted}
+                n8nUrl={n8nUrl}
+                setN8nUrl={setN8nUrl}
+                setN8nStatus={setN8nStatus}
               />
             )}
 
@@ -207,7 +220,7 @@ export default function AlterCoreApp() {
 
         {activePanel === 'voice' && (
           <div className="h-32 px-10 pb-8 animate-in slide-in-from-bottom-10 duration-500">
-            <div className="h-full glass-panel neon-border-gradient p-1">
+            <div className="h-full glass-panel border border-primary/20 p-1">
               <CommandInput 
                 onCommand={handleCommand} 
                 isProcessing={orbState === 'processing'}
