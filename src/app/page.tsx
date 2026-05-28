@@ -216,22 +216,24 @@ export default function AlterCoreApp() {
           </div>
         </header>
 
-        {/* HUD DE TRANSCRIPCIÓN EFÍMERA GLOBAL - POSICIONADO SOBRE EL ORBE */}
+        {/* HUD DE TRANSCRIPCIÓN EFÍMERA GLOBAL - POSICIONADO ENTRE EL ORBE Y EL CHAT BAR */}
         {activePanel === 'voice' && (
-          <div className="absolute inset-x-0 bottom-[35%] top-[20%] pointer-events-none z-[100] flex flex-col justify-end px-8 max-w-4xl mx-auto overflow-visible">
-            <div className="flex flex-col-reverse gap-4 overflow-visible">
+          <div className="absolute inset-x-0 bottom-[160px] pointer-events-none z-[110] flex flex-col justify-end px-8 max-w-4xl mx-auto overflow-visible">
+            <div className="flex flex-col-reverse gap-6 overflow-visible">
               {ephemeralMessages.map((msg) => (
                 <div 
                   key={msg.id} 
                   className={cn(
-                    "text-sm tracking-[0.2em] font-headline uppercase animate-holographic-evaporate holo-text-gradient max-w-2xl px-4 py-2",
-                    msg.type === 'user' ? "self-start bg-primary/5 rounded-r-lg border-l border-primary/20" : "self-end text-right bg-white/5 rounded-l-lg border-r border-white/10"
+                    "text-base tracking-[0.25em] font-headline uppercase animate-holographic-evaporate holo-text-gradient max-w-2xl px-0 py-2 transition-all duration-500",
+                    msg.type === 'user' ? "self-start text-left" : "self-end text-right"
                   )}
                 >
-                  <span className="opacity-40 block text-[10px] mb-1">
-                    {msg.type === 'user' ? 'TU_PENSAMIENTO:' : 'SISTEMA_IA:'}
+                  <span className="opacity-30 block text-[9px] mb-2 tracking-[0.5em] font-code">
+                    {msg.type === 'user' ? '// TU_PENSAMIENTO:' : '// SISTEMA_IA:'}
                   </span>
-                  {msg.text}
+                  <p className="leading-relaxed filter drop-shadow-[0_0_8px_hsla(var(--primary),0.3)]">
+                    {msg.text}
+                  </p>
                 </div>
               ))}
             </div>
@@ -291,7 +293,7 @@ export default function AlterCoreApp() {
         </div>
 
         {activePanel === 'voice' && (
-          <div className="pb-8 px-4 w-full max-w-3xl mx-auto flex flex-col gap-4 animate-in fade-in slide-in-from-bottom-10 duration-700 relative z-[110]">
+          <div className="pb-8 px-4 w-full max-w-3xl mx-auto flex flex-col gap-4 animate-in fade-in slide-in-from-bottom-10 duration-700 relative z-[120]">
             <CommandInput 
               onCommand={handleCommand} 
               isProcessing={orbState === 'processing'}
