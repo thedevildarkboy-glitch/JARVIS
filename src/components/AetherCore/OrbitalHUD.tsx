@@ -1,85 +1,92 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
+import { OrbState } from "@/app/page";
 
 interface OrbitalHUDProps {
-  isProcessing?: boolean;
-  className?: string;
+  state: OrbState;
 }
 
-export function OrbitalHUD({ isProcessing, className }: OrbitalHUDProps) {
+export function OrbitalHUD({ state }: OrbitalHUDProps) {
+  const [coords, setCoords] = useState({ x: 0, y: 0 });
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setCoords({
+        x: Math.random() * 1000,
+        y: Math.random() * 1000
+      });
+    }, 100);
+    return () => clearInterval(interval);
+  }, []);
+
   return (
-    <div className={cn("relative w-full h-full flex items-center justify-center overflow-hidden", className)}>
-      {/* Outer Glow Background */}
-      <div className={cn(
-        "absolute w-[600px] h-[600px] rounded-full transition-colors duration-1000",
-        isProcessing ? "bg-primary/10 blur-[150px]" : "bg-primary/5 blur-[120px]"
-      )} />
+    <div className="relative flex items-center justify-center w-[500px] h-[500px]">
+      {/* Dynamic Technical Coords */}
+      <div className="absolute inset-0 pointer-events-none">
+        {[0, 90, 180, 270].map((rot) => (
+          <div 
+            key={rot}
+            className="absolute text-[8px] font-code text-primary/30 tracking-widest whitespace-nowrap"
+            style={{ 
+              transform: `rotate(${rot}deg) translateY(-240px)`,
+              left: '50%',
+              marginLeft: '-40px'
+            }}
+          >
+            LOC_DATA_{coords.x.toFixed(0)}_{coords.y.toFixed(0)}
+          </div>
+        ))}
+      </div>
 
       {/* Outer Rings */}
-      <div className="absolute w-[500px] h-[500px] border border-primary/5 rounded-full animate-[spin_30s_linear_infinite]" />
-      <div className="absolute w-[450px] h-[450px] border border-primary/10 rounded-full animate-orbit">
-        <div className="absolute top-1/2 left-0 w-2 h-2 bg-primary rounded-full shadow-[0_0_15px_hsl(var(--primary))]" />
-      </div>
+      <div className={cn(
+        "absolute inset-0 border border-primary/10 rounded-full transition-transform duration-1000",
+        state === "processing" ? "animate-spin" : "animate-[spin_20s_linear_infinite]"
+      )} />
+      
+      <div className={cn(
+        "absolute inset-10 border border-secondary/10 rounded-full",
+        state === "processing" ? "animate-[spin_2s_linear_infinite]" : "animate-[spin_30s_linear_infinite_reverse]"
+      )} />
 
-      {/* Dashed Ring */}
-      <div className="absolute w-[350px] h-[350px] border-2 border-dashed border-secondary/10 rounded-full animate-orbit-reverse" />
-
-      {/* Technical Markings */}
-      <div className="absolute w-[280px] h-[280px] border border-primary/20 rounded-full flex items-center justify-center">
-        <div className="w-full h-[1px] bg-primary/5 absolute rotate-45" />
-        <div className="w-full h-[1px] bg-primary/5 absolute -rotate-45" />
-      </div>
-
-      {/* THE NEURAL PARTICLE ORB */}
-      <div className="relative w-48 h-48 flex items-center justify-center">
-        {/* Particle Cloud Effects */}
+      {/* THE ORB */}
+      <div className={cn(
+        "relative w-40 h-40 flex items-center justify-center transition-all duration-500",
+        state === "idle" && "orb-breathing",
+        state === "listening" && "orb-listening scale-110",
+        state === "processing" && "scale-125"
+      )}>
+        {/* Glow Layers */}
         <div className={cn(
-          "absolute inset-0 bg-primary/20 rounded-full blur-2xl transition-all duration-500",
-          isProcessing ? "scale-150 opacity-60" : "scale-100 opacity-30"
+          "absolute inset-0 rounded-full blur-3xl transition-colors duration-500",
+          state === "listening" ? "bg-red-500/40" : "bg-primary/30"
         )} />
-        
-        {/* Nested Particle Circles */}
-        {[...Array(5)].map((_, i) => (
-          <div
-            key={i}
-            className={cn(
-              "absolute rounded-full border border-primary/30",
-              isProcessing ? "animate-pulse" : ""
-            )}
-            style={{
-              width: `${100 - i * 15}%`,
-              height: `${100 - i * 15}%`,
-              animationDelay: `${i * 0.2}s`,
-              opacity: (5 - i) / 10,
-              transform: `rotate(${i * 45}deg) scale(${isProcessing ? 1.1 + (i * 0.05) : 1})`,
-              transition: 'transform 0.5s ease-out'
-            }}
-          />
-        ))}
 
-        {/* Core Inner Orb */}
+        {/* Neural Core */}
         <div className={cn(
-          "relative w-24 h-24 rounded-full border border-primary/50 flex items-center justify-center bg-background/40 backdrop-blur-md z-10 shadow-[0_0_40px_rgba(181,123,255,0.3)] transition-all duration-300",
-          isProcessing ? "scale-110 border-primary" : "scale-100 border-primary/50"
+          "relative w-24 h-24 rounded-full border-2 border-primary/50 flex items-center justify-center glass-panel overflow-hidden",
+          state === "listening" && "border-red-500"
         )}>
-          {/* Pulsing Core */}
+          {/* Inner Particles (CSS Simulation) */}
           <div className={cn(
-            "w-16 h-16 rounded-full flex items-center justify-center",
-            isProcessing ? "bg-primary/40 animate-ping" : "bg-primary/20 animate-pulse"
-          )}>
-            <div className="w-6 h-6 rounded-full bg-primary shadow-[0_0_20px_hsl(var(--primary))]" />
-          </div>
+            "w-12 h-12 rounded-full bg-primary shadow-[0_0_30px_hsl(var(--primary))] transition-all",
+            state === "processing" && "animate-ping",
+            state === "listening" && "bg-red-500"
+          )} />
           
-          {/* Dynamic Frequency Lines (only when processing) */}
-          {isProcessing && (
-            <div className="absolute inset-0 flex items-center justify-center">
-              {[...Array(12)].map((_, i) => (
-                <div
+          {/* Waveform Lines */}
+          {state !== "idle" && (
+            <div className="absolute inset-0 flex items-center justify-center gap-1">
+              {[...Array(6)].map((_, i) => (
+                <div 
                   key={i}
-                  className="absolute w-full h-[1px] bg-primary/30"
-                  style={{ transform: `rotate(${i * 15}deg)` }}
+                  className="w-1 bg-white/40 animate-pulse"
+                  style={{ 
+                    height: `${20 + Math.random() * 60}%`,
+                    animationDelay: `${i * 0.1}s` 
+                  }}
                 />
               ))}
             </div>
@@ -87,23 +94,10 @@ export function OrbitalHUD({ isProcessing, className }: OrbitalHUDProps) {
         </div>
       </div>
 
-      {/* Visualizer Bars */}
-      <div className="absolute bottom-[20%] left-1/2 -translate-x-1/2 flex items-end gap-1.5 h-16">
-        {Array.from({ length: 20 }).map((_, i) => (
-          <div
-            key={i}
-            className={cn(
-              "w-1 bg-primary/50 transition-all duration-150",
-              isProcessing ? "opacity-100" : "opacity-30"
-            )}
-            style={{
-              height: isProcessing 
-                ? `${20 + Math.random() * 80}%` 
-                : `${10 + Math.random() * 20}%`,
-              animationDelay: `${i * 0.05}s`
-            }}
-          />
-        ))}
+      {/* HUD Info Labels */}
+      <div className="absolute bottom-0 text-center font-code text-[9px] uppercase tracking-[0.5em] text-muted-foreground">
+        NEURAL LINK: {state.toUpperCase()} <br />
+        <span className="text-secondary opacity-50 mt-2 block">ENCRYPTION: AES-512-RSA</span>
       </div>
     </div>
   );
