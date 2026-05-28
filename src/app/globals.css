@@ -109,6 +109,40 @@
     background: hsla(var(--primary) / 0.2);
     border-radius: 10px;
   }
+
+  .holo-text-gradient {
+    background: linear-gradient(to top, hsla(var(--primary), 1) 0%, #ffffff 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 0 4px hsla(var(--primary) / 0.5));
+  }
+
+  .animate-holographic-evaporate {
+    animation: holographic-evaporate 10s linear forwards;
+  }
+}
+
+@keyframes holographic-evaporate {
+  0% { 
+    opacity: 0; 
+    transform: translateY(10px); 
+    filter: blur(4px); 
+  }
+  5% { 
+    opacity: 1; 
+    transform: translateY(0); 
+    filter: blur(0); 
+  }
+  70% { 
+    opacity: 1; 
+    transform: translateY(0); 
+    filter: blur(0); 
+  }
+  100% { 
+    opacity: 0; 
+    transform: translateY(-20px); 
+    filter: blur(8px); 
+  }
 }
 
 .vertical-text {
@@ -124,14 +158,4 @@
 .font-terminal {
   font-family: 'Source Code Pro', monospace;
   letter-spacing: 0.05em;
-}
-
-.animate-fade-out-slow {
-  animation: fadeOutSlow 10s linear forwards;
-}
-
-@keyframes fadeOutSlow {
-  0% { opacity: 1; transform: translateY(0); }
-  70% { opacity: 1; }
-  100% { opacity: 0; transform: translateY(-10px); }
 }

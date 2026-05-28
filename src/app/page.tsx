@@ -53,7 +53,7 @@ export default function AlterCoreApp() {
 
   const addEphemeralMessage = useCallback((text: string, type: 'user' | 'ai') => {
     const id = Math.random().toString(36).substring(7);
-    setEphemeralMessages(prev => [...prev, { id, text, type, timestamp: Date.now() }]);
+    setEphemeralMessages(prev => [{ id, text, type, timestamp: Date.now() }, ...prev]);
     
     setTimeout(() => {
       setEphemeralMessages(prev => prev.filter(m => m.id !== id));
@@ -104,7 +104,6 @@ export default function AlterCoreApp() {
   const speak = (text: string) => {
     if (!mounted) return;
     
-    // Si está silenciado, cancelamos cualquier habla activa y solo mostramos texto
     if (isSilent) {
       window.speechSynthesis.cancel();
       addLog(text, "ai");
@@ -270,17 +269,17 @@ export default function AlterCoreApp() {
 
         {activePanel === 'voice' && (
           <div className="pb-8 px-4 w-full max-w-3xl mx-auto flex flex-col gap-4 animate-in fade-in slide-in-from-bottom-10 duration-700">
-            {/* HUD DE TRANSCRIPCIÓN EFÍMERA */}
-            <div className="flex flex-col gap-2 min-h-[60px] justify-end overflow-hidden pointer-events-none">
+            {/* DYNAMIC_SYNAPSE_FEED: HUD DE TRANSCRIPCIÓN EFÍMERA */}
+            <div className="flex flex-col-reverse gap-3 min-h-[120px] justify-start overflow-hidden pointer-events-none bg-transparent border-none shadow-none relative">
               {ephemeralMessages.map((msg) => (
                 <div 
                   key={msg.id} 
                   className={cn(
-                    "text-[10px] tracking-widest font-code uppercase animate-fade-out-slow",
-                    msg.type === 'user' ? "text-primary/60 self-start" : "text-secondary/80 self-end text-right"
+                    "text-xs tracking-[0.2em] font-headline uppercase animate-holographic-evaporate holo-text-gradient",
+                    msg.type === 'user' ? "self-start" : "self-end text-right"
                   )}
                 >
-                  <span className="opacity-40">{msg.type === 'user' ? 'TU: ' : 'ALTERCORE: '}</span>
+                  <span className="opacity-40 mr-2">{msg.type === 'user' ? 'TU_PENSAMIENTO:' : 'SISTEMA_IA:'}</span>
                   {msg.text}
                 </div>
               ))}
@@ -295,7 +294,7 @@ export default function AlterCoreApp() {
               onListeningEnd={() => setOrbState('idle')}
               onSilence={handleSilence}
               onInterimResult={(text) => {
-                // Podríamos actualizar un estado de "previsualización" aquí si quisiéramos
+                // Opcional: Podríamos mostrar el texto en tiempo real aquí si quisiéramos una respuesta instantánea
               }}
             />
           </div>
