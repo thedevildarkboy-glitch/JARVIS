@@ -138,6 +138,23 @@ export function Sidebar({
         </div>
 
         <div className="pt-4 flex flex-col gap-2">
+          {/* NOTIFICADOR DE INCIDENCIAS: POSICIONADO SOBRE EL BOTÓN VPN */}
+          <button 
+            onClick={onIssuesClick}
+            className={cn(
+              "h-10 flex items-center justify-center rounded-sm border transition-all duration-500 w-full",
+              errorCount > 0 
+                ? "bg-red-500/10 border-red-500 text-red-500 shadow-[0_0_15px_rgba(239,68,68,0.4)] animate-pulse" 
+                : "bg-white/5 border-white/10 text-muted-foreground/40 hover:bg-white/10"
+            )}
+            title="NOTIFICADOR_DE_INCIDENCIAS"
+          >
+            <AlertCircle className="size-4 mr-2" />
+            <span className="text-[8px] uppercase tracking-widest font-bold">
+              {errorCount} INCIDENCIAS
+            </span>
+          </button>
+
           {/* BOTÓN VPN DINÁMICO */}
           <button
             onClick={onVpnToggle}
@@ -152,22 +169,9 @@ export function Sidebar({
             {isVpnActive ? <ShieldCheck className="size-4 mr-2" /> : <Shield className="size-4 mr-2" />}
             <span className="text-[8px] uppercase tracking-widest font-bold">{isVpnActive ? 'VPN_ON' : 'VPN_OFF'}</span>
           </button>
-
-          {/* BOTÓN DE INCIDENCIAS CRÍTICAS REUBICADO */}
-          {errorCount > 0 && (
-            <button 
-              onClick={onIssuesClick}
-              className="w-full flex items-center justify-center gap-3 bg-red-500/10 border border-red-500/30 text-red-500 h-12 rounded-sm transition-all hover:bg-red-500/20 group animate-pulse"
-            >
-              <AlertCircle className="size-4" />
-              <div className="text-left">
-                <div className="text-[8px] font-bold uppercase tracking-widest">{errorCount} INCIDENCIAS</div>
-                <div className="text-[6px] opacity-60 uppercase tracking-tighter">Ir al historial</div>
-              </div>
-            </button>
-          )}
         </div>
       </div>
     </aside>
   );
 }
+
