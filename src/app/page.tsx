@@ -266,11 +266,11 @@ export default function AlterCoreApp() {
       />
 
       <main className={cn(
-        "flex-1 flex flex-col relative z-10 p-4 pb-0 gap-4 overflow-hidden transition-all duration-700 ease-[cubic-bezier(0.19,1,0.22,1)]",
+        "flex-1 flex flex-col relative z-10 p-6 pb-0 gap-6 overflow-hidden transition-all duration-700 ease-[cubic-bezier(0.19,1,0.22,1)]",
         spawnedWindows.tasks && "pr-[340px]",
         (spawnedWindows.weather || spawnedWindows.map.active) && "pl-[340px]"
       )}>
-        <header className="h-14 glass-panel flex items-center justify-between px-8 border border-white/5 bg-black/40 rounded-2xl shrink-0">
+        <header className="h-14 glass-panel flex items-center justify-between px-8 border border-white/5 bg-black/40 rounded-[24px] shrink-0">
           <div className="flex items-center gap-4 text-[10px] tracking-[0.4em] uppercase text-primary font-headline animate-pulse">
             <Zap className="size-3 fill-primary" />
             ALTERCORE // {activePanel === 'voice' ? 'NÚCLEO NEURAL' : activePanel === 'connections' ? 'CONEXIONES' : activePanel === 'tools' ? 'DIAGNÓSTICO' : activePanel === 'logs' ? 'HISTORIAL' : 'CONFIGURACIÓN'}
@@ -358,7 +358,7 @@ export default function AlterCoreApp() {
             activePanel !== 'logs' && "opacity-0 -translate-x-10 pointer-events-none absolute inset-0",
             activePanel === 'logs' && "opacity-100 translate-x-0 relative"
           )}>
-            <div className="w-full h-full glass-panel p-2 rounded-2xl border border-white/5">
+            <div className="w-full h-full glass-panel p-2 rounded-3xl border border-white/5">
               <SystemLogs logs={logs} onClearLogs={clearLogs} />
             </div>
           </div>
