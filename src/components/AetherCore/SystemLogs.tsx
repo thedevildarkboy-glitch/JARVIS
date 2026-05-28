@@ -1,10 +1,16 @@
-
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
 import { Search, Filter, Trash2, Download, RefreshCcw, User, Bot, CheckCircle, AlertTriangle, ShieldAlert } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 interface LogEntry {
   timestamp: string;
@@ -66,7 +72,7 @@ export function SystemLogs({ logs: initialLogs, onClearLogs }: SystemLogsProps) 
       case 'ai': return <Bot className="size-3" />;
       case 'success': return <CheckCircle className="size-3" />;
       case 'warn': return <AlertTriangle className="size-3" />;
-      case 'error': return <ShieldAlert className="size-3" />;
+      case 'error': return <ShieldAlert className="size-3 text-red-500" />;
       default: return <RefreshCcw className="size-3" />;
     }
   };
@@ -99,21 +105,24 @@ export function SystemLogs({ logs: initialLogs, onClearLogs }: SystemLogsProps) 
             />
           </div>
           
-          {/* FILTRO TRANSLÚCIDO */}
-          <div className="relative group">
-            <Filter className="absolute left-3 top-1/2 -translate-y-1/2 size-3 text-primary/40 pointer-events-none" />
-            <select 
-              className="appearance-none bg-black/60 backdrop-blur-md border border-white/10 rounded-sm pl-9 pr-8 py-2 text-[9px] uppercase tracking-wider outline-none cursor-pointer focus:border-primary/40 glass-panel text-foreground/80 hover:bg-black/80 transition-all"
-              value={filterType}
-              onChange={(e) => setFilterType(e.target.value)}
-            >
-              <option value="all" className="bg-background">TODOS</option>
-              <option value="user" className="bg-background">USUARIO</option>
-              <option value="ai" className="bg-background">IA</option>
-              <option value="success" className="bg-background">SUCCESS</option>
-              <option value="warn" className="bg-background">WARN</option>
-              <option value="error" className="bg-background">ERROR</option>
-            </select>
+          {/* FILTRO PREMIUM */}
+          <div className="relative group min-w-[120px]">
+            <Select value={filterType} onValueChange={setFilterType}>
+              <SelectTrigger className="glass-panel border-white/10 text-[9px] uppercase tracking-widest h-9 bg-black/60 focus:ring-primary/40">
+                <div className="flex items-center gap-2">
+                  <Filter className="size-3 text-primary/40" />
+                  <SelectValue placeholder="FILTRO" />
+                </div>
+              </SelectTrigger>
+              <SelectContent className="glass-panel border-white/10 bg-black/90 text-[9px] uppercase tracking-widest">
+                <SelectItem value="all">TODOS</SelectItem>
+                <SelectItem value="user">USUARIO</SelectItem>
+                <SelectItem value="ai">IA</SelectItem>
+                <SelectItem value="success">SUCCESS</SelectItem>
+                <SelectItem value="warn">WARN</SelectItem>
+                <SelectItem value="error" className="text-red-500">ERROR</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
 
           {/* ACCIONES DE UTILIDAD */}
@@ -143,7 +152,7 @@ export function SystemLogs({ logs: initialLogs, onClearLogs }: SystemLogsProps) 
             key={i} 
             className={cn(
               "flex gap-4 group hover:bg-white/[0.03] p-2 rounded-sm transition-all border-l-2 border-transparent animate-in fade-in slide-in-from-left-2 duration-300",
-              log.type === 'error' ? 'hover:border-destructive/40' : 
+              log.type === 'error' ? 'hover:border-red-500' : 
               log.type === 'warn' ? 'hover:border-yellow-500/40' : 
               log.type === 'success' ? 'hover:border-secondary/40' : 
               log.type === 'ai' ? 'hover:border-blue-400/40' : 'hover:border-white/20'
@@ -153,7 +162,7 @@ export function SystemLogs({ logs: initialLogs, onClearLogs }: SystemLogsProps) 
             <div className="flex items-center gap-3 flex-1">
               <span className={cn(
                 "px-1.5 py-0.5 rounded-[2px] text-[7px] font-bold uppercase tracking-widest min-w-[70px] flex items-center justify-center gap-1.5 border",
-                log.type === 'error' ? 'bg-destructive/10 text-destructive border-destructive/20' : 
+                log.type === 'error' ? 'bg-red-500/10 text-red-500 border-red-500/30 shadow-[0_0_10px_rgba(239,68,68,0.1)]' : 
                 log.type === 'warn' ? 'bg-yellow-500/10 text-yellow-500 border-yellow-500/20' : 
                 log.type === 'success' ? 'bg-secondary/10 text-secondary border-secondary/20' : 
                 log.type === 'user' ? 'bg-white/5 text-white border-white/10' :
@@ -165,7 +174,7 @@ export function SystemLogs({ logs: initialLogs, onClearLogs }: SystemLogsProps) 
               </span>
               <span className={cn(
                 "font-code tracking-wide",
-                log.type === 'error' ? 'text-destructive/90' : 
+                log.type === 'error' ? 'text-red-500/90' : 
                 log.type === 'warn' ? 'text-yellow-400/90' : 
                 log.type === 'success' ? 'text-secondary/90' : 
                 log.type === 'user' ? 'text-white/90' :
