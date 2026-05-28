@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useRef, useEffect } from "react";
@@ -89,7 +90,9 @@ export function CommandInput({
 
         recognitionRef.current.onerror = (event: any) => {
           console.error("Speech Recognition Error:", event.error);
-          stopListening();
+          isActiveRef.current = false;
+          setIsListening(false);
+          onListeningEnd();
         };
       }
     }
@@ -129,16 +132,21 @@ export function CommandInput({
   };
 
   const handleMicToggle = () => {
-    if (isListening) {
-      // Entrar en modo PAUSA_VOCAL
+    // Si ya está escuchando o el ref indica actividad, detenemos.
+    if (isListening || isActiveRef.current) {
       setIsPaused(true);
       stopListening();
     } else {
       if (recognitionRef.current) {
         try {
+          // Doble verificación del estado interno antes de iniciar
           recognitionRef.current.start();
-        } catch (e) {
-          console.error("Mic start failed:", e);
+        } catch (e: any) {
+          if (e.name === 'InvalidStateError') {
+            console.warn("Recognition already active or in transition.");
+          } else {
+            console.error("Mic start failed:", e);
+          }
         }
       }
     }
