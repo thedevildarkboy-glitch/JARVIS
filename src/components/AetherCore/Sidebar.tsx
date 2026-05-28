@@ -3,7 +3,7 @@
 import React from "react";
 import { Mic, Activity, Clock, Wrench, Settings, Shield, Zap, Wifi } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { PanelType, N8nStatus } from "@/app/page";
+import { PanelType, N8nStatus, OrbState } from "@/app/page";
 
 interface SidebarProps {
   activePanel: PanelType;
@@ -13,9 +13,10 @@ interface SidebarProps {
   ping: number;
   isEncrypted: boolean;
   n8nStatus: N8nStatus;
+  state: OrbState;
 }
 
-export function Sidebar({ activePanel, setActivePanel, sessionTime, battery, ping, isEncrypted, n8nStatus }: SidebarProps) {
+export function Sidebar({ activePanel, setActivePanel, sessionTime, battery, ping, isEncrypted, n8nStatus, state }: SidebarProps) {
   const NavItem = ({ id, icon: Icon, label }: { id: PanelType, icon: any, label: string }) => (
     <button
       onClick={() => setActivePanel(id)}
@@ -28,19 +29,34 @@ export function Sidebar({ activePanel, setActivePanel, sessionTime, battery, pin
     >
       <Icon className={cn("size-3.5", activePanel === id ? "text-primary" : "text-muted-foreground/40")} />
       <span>{label}</span>
-      {activePanel === id && <div className="absolute right-0 w-1 h-6 bg-primary" />}
+      {activePanel === id && <div className="absolute right-0 w-1 h-6 bg-primary shadow-[0_0_10px_hsla(var(--primary),0.8)]" />}
     </button>
   );
 
   return (
     <aside className="w-[280px] h-full flex flex-col shrink-0 z-20 bg-black/20 border-r border-white/5">
       <div className="p-10 pb-6">
-        <div className="flex items-center gap-3 mb-1">
-          <div className="size-4 bg-primary rounded-sm" />
-          <h1 className="font-headline font-bold text-2xl tracking-tighter">ALTERCORE</h1>
+        <div className="flex items-center gap-3 mb-1 group cursor-pointer">
+          <div className={cn(
+            "size-5 rounded-sm transition-all duration-500 relative flex items-center justify-center",
+            state === 'idle' ? "bg-primary" : state === 'listening' ? "bg-red-500 scale-110" : "bg-primary scale-105 animate-pulse",
+            "shadow-[0_0_15px_hsla(var(--primary),0.5)]"
+          )}>
+            <div className={cn(
+              "absolute inset-0 bg-white/20 animate-ping rounded-sm",
+              state === 'idle' && "hidden"
+            )} />
+            <Zap className="size-3 text-black fill-black" />
+          </div>
+          <h1 className="font-headline font-bold text-2xl tracking-tighter group-hover:text-primary transition-colors">ALTERCORE</h1>
         </div>
-        <div className="text-[8px] text-muted-foreground/40 tracking-[0.3em] uppercase ml-7">
-          Interfaz Neural V6.2.0
+        <div className="text-[8px] text-muted-foreground/40 tracking-[0.3em] uppercase ml-8 flex items-center gap-2">
+          <span>V6.5.0</span>
+          <span className="size-1 rounded-full bg-primary/30" />
+          <span className={cn(
+            "transition-colors",
+            state === 'listening' ? "text-red-500" : "text-muted-foreground/40"
+          )}>{state === 'listening' ? 'ESCUCHANDO...' : 'SISTEMA_OK'}</span>
         </div>
       </div>
 
@@ -66,20 +82,30 @@ export function Sidebar({ activePanel, setActivePanel, sessionTime, battery, pin
             <div className="text-[7px] text-muted-foreground/60 uppercase tracking-widest">Latencia_Enlace</div>
             <div className="text-[11px] font-code tracking-widest">[ {ping}MS ]</div>
           </div>
-          <Wifi className="size-3 text-muted-foreground/40" />
+          <Wifi className={cn(
+            "size-3 transition-colors",
+            ping < 50 ? "text-secondary" : ping < 150 ? "text-yellow-500" : "text-destructive"
+          )} />
         </div>
 
         <div className="glass-panel p-4 border border-white/5 flex items-center justify-between">
           <div className="space-y-1">
             <div className="text-[7px] text-muted-foreground/60 uppercase tracking-widest">n8n_LINK:</div>
-            <div className="text-[8px] font-code text-muted-foreground/80 uppercase">DISCOHELIAON</div>
+            <div className="text-[8px] font-code text-muted-foreground/80 uppercase">
+              {n8nStatus === 'connected' ? 'ESTABLE' : n8nStatus === 'linking' ? 'ENLAZANDO...' : 'SIN_CONEXIÓN'}
+            </div>
           </div>
-          <div className="size-2 rounded-full bg-red-500/80 shadow-[0_0_8px_red]" />
+          <div className={cn(
+            "size-2 rounded-full transition-all duration-300",
+            n8nStatus === 'connected' ? "bg-secondary shadow-[0_0_8px_hsl(var(--secondary))]" : 
+            n8nStatus === 'linking' ? "bg-yellow-500 animate-pulse shadow-[0_0_8px_yellow]" : 
+            "bg-red-500 shadow-[0_0_8px_red]"
+          )} />
         </div>
 
         <div className="pt-4 flex items-center justify-between">
-          <button className="flex items-center gap-2 bg-red-500/20 text-red-500 px-3 py-1 rounded-full text-[8px] font-bold uppercase tracking-widest border border-red-500/30">
-            <span className="size-2 bg-red-500 rounded-full" />
+          <button className="flex items-center gap-2 bg-red-500/20 text-red-500 px-3 py-1 rounded-full text-[8px] font-bold uppercase tracking-widest border border-red-500/30 transition-all hover:bg-red-500/30">
+            <span className="size-2 bg-red-500 rounded-full animate-pulse" />
             2 Issues
             <span className="text-[10px] ml-1">×</span>
           </button>

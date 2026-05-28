@@ -16,13 +16,17 @@ export function OrbitalHUD({ state, isParticlesDisabled }: OrbitalHUDProps) {
     setMounted(true);
   }, []);
 
+  // Simulating the dense particle cloud from the reference
   const particles = useMemo(() => {
     if (!mounted) return [];
-    return [...Array(24)].map((_, i) => ({
+    return [...Array(120)].map((_, i) => ({
       id: i,
-      orbit: Math.floor(i / 8), // 3 orbits
-      delay: Math.random() * -10,
-      duration: 3 + Math.random() * 4,
+      x: (Math.random() - 0.5) * 200,
+      y: (Math.random() - 0.5) * 200,
+      size: Math.random() * 2 + 1,
+      delay: Math.random() * -20,
+      duration: 10 + Math.random() * 20,
+      opacity: 0.1 + Math.random() * 0.5,
     }));
   }, [mounted]);
 
@@ -31,88 +35,100 @@ export function OrbitalHUD({ state, isParticlesDisabled }: OrbitalHUDProps) {
       
       {/* HUD TECHNICAL TEXT LEFT */}
       <div className="absolute left-0 flex flex-col gap-1 items-start font-code text-[8px] tracking-[0.3em] text-primary/40 uppercase vertical-text">
-        <span className="rotate-180" style={{ writingMode: 'vertical-rl' }}>CORE_EFFICIENCY // 99.28%</span>
-        <span className="rotate-180" style={{ writingMode: 'vertical-rl' }}>SYS_THERMAL // 41°C</span>
+        <span className="rotate-180" style={{ writingMode: 'vertical-rl' }}>SINGULARITY_CORE // ACTIVE</span>
+        <span className="rotate-180" style={{ writingMode: 'vertical-rl' }}>ENERGY_FLUX // STABLE</span>
       </div>
 
       {/* HUD TECHNICAL TEXT RIGHT */}
       <div className="absolute right-0 flex flex-col gap-1 items-end font-code text-[8px] tracking-[0.3em] text-primary/40 uppercase vertical-text">
-        <span style={{ writingMode: 'vertical-rl' }}>AUTOMATION_PIPELINES // IDLE</span>
-        <span style={{ writingMode: 'vertical-rl' }}>NET_ENCRYPTION // AES-256</span>
+        <span style={{ writingMode: 'vertical-rl' }}>QUANTUM_OSCILLATOR // 99.9%</span>
+        <span style={{ writingMode: 'vertical-rl' }}>NEURAL_MAP // SYNCHRONIZED</span>
       </div>
 
-      {/* CENTRAL SINGULARITY */}
+      {/* CENTRAL SINGULARITY DESIGN */}
       <div className={cn(
         "relative w-[450px] h-[450px] flex items-center justify-center transition-all duration-700",
         state === 'listening' ? "scale-110" : "scale-100"
       )}>
-        {/* ATMOSPHERE AURA */}
-        <div className="absolute w-64 h-64 rounded-full bg-primary/20 blur-[80px] animate-pulse" />
+        {/* OUTER ATMOSPHERE AURA */}
+        <div className="absolute w-80 h-80 rounded-full bg-primary/5 blur-[100px] animate-pulse" />
         
-        {/* ORBITS */}
-        <div className="absolute w-[320px] h-[160px] orb-orbit rotate-[35deg]" />
-        <div className="absolute w-[320px] h-[160px] orb-orbit rotate-[-35deg]" />
-        <div className="absolute w-[340px] h-[120px] orb-orbit rotate-[90deg]" />
-
-        {/* PARTICLES IN ORBITS */}
-        {mounted && particles.map((p) => (
-          <div 
-            key={p.id}
-            className={cn(
-              "absolute size-1.5 rounded-full blur-[1px] bg-white shadow-[0_0_8px_white]",
-              state === 'listening' ? "bg-red-400" : "bg-primary"
-            )}
-            style={{
-              animation: `orbit-${p.orbit % 2 === 0 ? 'cw' : 'ccw'} ${state === 'processing' ? p.duration / 2 : p.duration}s linear infinite`,
-              animationDelay: `${p.delay}s`,
-              offsetPath: `ellipse(160px ${p.orbit === 2 ? '60px' : '80px'} at 50% 50%)`,
-              transform: `rotate(${p.orbit === 0 ? '35deg' : p.orbit === 1 ? '-35deg' : '90deg'})`
-            }}
-          />
-        ))}
-
-        {/* CORE SPHERE */}
+        {/* SWIRLING PARTICLE CLOUD */}
         <div className={cn(
-          "relative w-28 h-28 rounded-full flex items-center justify-center transition-all duration-500",
-          "bg-white shadow-[0_0_40px_rgba(255,255,255,0.8),_0_0_80px_hsla(var(--primary),0.6)]",
-          state === 'listening' && "bg-red-500 shadow-[0_0_60px_red,0_0_100px_red]"
+          "absolute w-full h-full flex items-center justify-center transition-all duration-1000",
+          state === 'processing' ? "rotate-[360deg] scale-105" : "rotate-0"
         )}>
-          <div className="w-full h-full rounded-full animate-pulse opacity-50 bg-white blur-xl" />
+          {mounted && !isParticlesDisabled && particles.map((p) => (
+            <div 
+              key={p.id}
+              className={cn(
+                "absolute rounded-full bg-primary/40 blur-[0.5px]",
+                state === 'listening' ? "bg-red-400" : "bg-primary"
+              )}
+              style={{
+                width: `${p.size}px`,
+                height: `${p.size}px`,
+                left: `calc(50% + ${p.x}px)`,
+                top: `calc(50% + ${p.y}px)`,
+                opacity: p.opacity,
+                animation: `float-${p.id % 2 === 0 ? 'cw' : 'ccw'} ${state === 'processing' ? p.duration / 4 : p.duration}s linear infinite`,
+                animationDelay: `${p.delay}s`,
+              }}
+            />
+          ))}
+        </div>
+
+        {/* NEON CORE RINGS (Singularity look) */}
+        <div className="relative flex items-center justify-center">
+          {/* Main Neon Ring */}
+          <div className={cn(
+            "w-48 h-48 rounded-full border-[3px] border-primary/60 shadow-[0_0_30px_hsla(var(--primary),0.8),inset_0_0_20px_hsla(var(--primary),0.4)] transition-all duration-500",
+            state === 'listening' && "border-red-500 shadow-[0_0_50px_red,inset_0_0_30px_red]"
+          )} />
+          
+          {/* Inner Dark Singularity */}
+          <div className="absolute w-44 h-44 rounded-full bg-[#050308] shadow-[inset_0_0_30px_black]" />
+          
+          {/* Internal Glow Star */}
+          <div className={cn(
+            "absolute w-2 h-2 rounded-full bg-white shadow-[0_0_20px_2px_white,0_0_40px_10px_hsla(var(--primary),0.6)] animate-pulse",
+            state === 'listening' && "shadow-[0_0_20px_2px_white,0_0_40px_10px_red]"
+          )} />
         </div>
       </div>
 
       {/* WAVE VISUALIZER */}
-      <div className="mt-8 flex items-end gap-1.5 h-8">
-        {[...Array(24)].map((_, i) => (
+      <div className="mt-12 flex items-end gap-1.5 h-10">
+        {[...Array(32)].map((_, i) => (
           <div 
             key={i}
             className="w-0.5 bg-primary/40 rounded-full"
             style={{
               height: `${Math.random() * 100}%`,
-              animation: state !== 'idle' ? `wave 0.5s ease-in-out infinite alternate` : 'none',
-              animationDelay: `${i * 0.05}s`
+              animation: state !== 'idle' ? `wave 0.4s ease-in-out infinite alternate` : 'none',
+              animationDelay: `${i * 0.03}s`
             }}
           />
         ))}
       </div>
 
       {/* STATE INDICATOR */}
-      <div className="mt-4 font-code text-[10px] tracking-[1em] text-primary/60 uppercase">
-        {state === 'idle' ? 'STANDBY' : state === 'listening' ? 'CAPTURA' : 'PROCESANDO'}
+      <div className="mt-6 font-code text-[10px] tracking-[1.2em] text-primary/60 uppercase">
+        {state === 'idle' ? 'STANDBY' : state === 'listening' ? 'CAPTURA_NEURAL' : 'ANALIZANDO_VECTORES'}
       </div>
 
       <style jsx>{`
-        @keyframes orbit-cw {
-          from { offset-distance: 0%; }
-          to { offset-distance: 100%; }
+        @keyframes float-cw {
+          from { transform: rotate(0deg) translate(20px) rotate(0deg); }
+          to { transform: rotate(360deg) translate(20px) rotate(-360deg); }
         }
-        @keyframes orbit-ccw {
-          from { offset-distance: 100%; }
-          to { offset-distance: 0%; }
+        @keyframes float-ccw {
+          from { transform: rotate(360deg) translate(-20px) rotate(-360deg); }
+          to { transform: rotate(0deg) translate(-20px) rotate(0deg); }
         }
         @keyframes wave {
-          from { height: 10%; }
-          to { height: 100%; }
+          from { height: 15%; opacity: 0.3; }
+          to { height: 100%; opacity: 1; }
         }
       `}</style>
     </div>

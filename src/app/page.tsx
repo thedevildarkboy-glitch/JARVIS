@@ -107,6 +107,7 @@ export default function AlterCoreApp() {
         ping={ping}
         isEncrypted={isQuantumEncrypted}
         n8nStatus={n8nStatus}
+        state={orbState}
       />
 
       <main className="flex-1 flex flex-col relative z-10 p-4 gap-4 overflow-hidden">
