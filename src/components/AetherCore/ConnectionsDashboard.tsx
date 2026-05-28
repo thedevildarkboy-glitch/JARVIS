@@ -5,9 +5,8 @@ import React, { useState, useEffect } from "react";
 import { 
   Mail, Calendar as CalendarIcon, Music, Send, Workflow, Youtube, 
   ExternalLink, Play, Pause, SkipForward, SkipBack, 
-  CheckCircle2, AlertCircle, RefreshCcw, Maximize2, X,
-  UserCheck, Bell, Plus, Power, VolumeX, Volume2, Link, ShieldCheck, LogIn, Loader2, Key,
-  Lock
+  RefreshCcw, Maximize2, Link, ShieldCheck, LogIn, Loader2, Key,
+  Plus, Power, Volume2, VolumeX
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
@@ -53,7 +52,7 @@ const ConnectionCard = ({ id, title, icon: Icon, color, url, isConnected, onConn
 
   return (
     <div className={cn(
-      "glass-panel flex flex-col border border-white/10 transition-all duration-500 group relative overflow-hidden rounded-[24px] bg-[#0A0618]/45 backdrop-blur-[14px] h-[380px]",
+      "glass-panel flex flex-col border border-white/10 transition-all duration-500 group relative overflow-hidden rounded-[24px] bg-[#0A0618]/45 backdrop-blur-[14px] h-full min-h-[350px]",
       isConnected ? "opacity-100 saturate-100" : "opacity-60 saturate-50",
       `hover:border-${color}/30`
     )}>
@@ -102,8 +101,8 @@ const ConnectionCard = ({ id, title, icon: Icon, color, url, isConnected, onConn
         </div>
       </div>
 
-      {/* CONTENIDO */}
-      <div className="flex-1 overflow-hidden relative flex flex-col">
+      {/* CONTENIDO CON SCROLL INTERNO */}
+      <div className="flex-1 overflow-hidden relative flex flex-col bg-black/10">
         {isConnected ? (
           <ScrollArea className="flex-1 px-5 py-4 custom-scrollbar">
              {children}
@@ -126,7 +125,7 @@ const ConnectionCard = ({ id, title, icon: Icon, color, url, isConnected, onConn
         )}
         
         {footer && isConnected && (
-          <div className="p-4 bg-gradient-to-t from-[#0A0618] via-[#0A0618]/95 to-transparent backdrop-blur-md border-t border-white/5 z-10">
+          <div className="p-4 bg-gradient-to-t from-[#0A0618] via-[#0A0618]/95 to-transparent backdrop-blur-md border-t border-white/5 z-10 shrink-0">
             {footer}
           </div>
         )}
@@ -159,6 +158,8 @@ export function ConnectionsDashboard({ onLogAdd, onN8nStatusUpdate }: { onLogAdd
     { id: 'f2', name: "Flow_Backup_Daily", status: true },
     { id: 'f3', name: "Security_Audit", status: false },
     { id: 'f4', name: "Webhook_Ingress", status: true },
+    { id: 'f5', name: "Data_Sync_Node", status: true },
+    { id: 'f6', name: "AI_Processing_Link", status: false },
   ]);
 
   const toggleFlow = (id: string) => {
@@ -238,13 +239,15 @@ export function ConnectionsDashboard({ onLogAdd, onN8nStatusUpdate }: { onLogAdd
           <div className="space-y-3">
             <div className="flex items-center justify-between px-3 py-1.5 bg-primary/5 border border-primary/10 rounded-lg">
                <span className="text-[8px] text-primary/60 uppercase tracking-widest font-bold truncate">Gateway: NODE_AUTH_OK</span>
-               <UserCheck className="size-3 text-primary shrink-0" />
+               <ShieldCheck className="size-3 text-primary shrink-0" />
             </div>
             <div className="space-y-2">
               {[
                 { id: 1, from: "Alertas_AWS", sub: "Uso CPU 98% Crítico", time: "10:24", urgent: true },
                 { id: 2, from: "n8n_Orch", sub: "Flow: Backup_Daily Complete", time: "09:15", urgent: false },
                 { id: 3, from: "GitHub", sub: "New Pull Request #442", time: "08:45", urgent: false },
+                { id: 4, from: "Vercel", sub: "Deployment Successful", time: "07:30", urgent: false },
+                { id: 5, from: "Stripe", sub: "New Subscription active", time: "06:12", urgent: false },
               ].map(mail => (
                 <div key={mail.id} className={cn(
                   "p-3 bg-white/5 border border-white/5 rounded-xl hover:bg-primary/5 transition-all cursor-default relative overflow-hidden",
@@ -288,6 +291,15 @@ export function ConnectionsDashboard({ onLogAdd, onN8nStatusUpdate }: { onLogAdd
                 </Button>
                 <Button variant="ghost" size="icon" className="size-10 text-white/40 hover:text-white rounded-xl"><SkipForward className="size-5" /></Button>
             </div>
+            <div className="space-y-2 mt-4">
+               <span className="text-[7px] text-muted-foreground uppercase tracking-[0.2em]">Siguiente en la cola</span>
+               {[1, 2, 3].map(i => (
+                 <div key={i} className="flex items-center gap-3 p-2 bg-white/5 rounded-lg border border-white/5">
+                    <div className="size-6 bg-white/10 rounded flex items-center justify-center text-[8px] text-muted-foreground">0{i}</div>
+                    <div className="text-[8px] uppercase tracking-widest text-foreground/60 truncate">Neural_Track_Pulse_0{i}</div>
+                 </div>
+               ))}
+            </div>
           </div>
         );
       case 'calendar':
@@ -305,9 +317,19 @@ export function ConnectionsDashboard({ onLogAdd, onN8nStatusUpdate }: { onLogAdd
                 ))}
               </div>
             </div>
-            <Button className="w-full h-8 text-[8px] bg-blue-400/10 border border-blue-400/30 text-blue-400 rounded-xl uppercase font-bold">
-              <Plus className="size-3 mr-2" /> Agregar Recordatorio
-            </Button>
+            <div className="space-y-2 mt-2">
+               <span className="text-[7px] text-muted-foreground uppercase tracking-[0.2em]">Eventos Hoy</span>
+               {[
+                 { time: "14:00", text: "Daily_Sync" },
+                 { time: "16:30", text: "Security_Audit" },
+                 { time: "18:00", text: "Node_Refactor" },
+               ].map((ev, i) => (
+                 <div key={i} className="flex items-center gap-3 p-2 bg-blue-400/5 rounded-lg border border-blue-400/10">
+                    <span className="text-[8px] text-blue-400 font-bold">{ev.time}</span>
+                    <span className="text-[8px] uppercase tracking-widest text-foreground/60">{ev.text}</span>
+                 </div>
+               ))}
+            </div>
           </div>
         );
       case 'telegram':
@@ -318,6 +340,8 @@ export function ConnectionsDashboard({ onLogAdd, onN8nStatusUpdate }: { onLogAdd
                 { user: "SYS_ADMIN", msg: "Acceso autorizado en sector 7", type: "system" },
                 { user: "NODE_01", msg: "¿Estado del núcleo?", type: "user" },
                 { user: "ALTER_IA", msg: "Sistemas nominales", type: "ai" },
+                { user: "SYS_ADMIN", msg: "Iniciando protocolo de purga", type: "system" },
+                { user: "ALTER_IA", msg: "Confirmado. Purga en 5s.", type: "ai" },
               ].map((msg, i) => (
                 <div key={i} className="flex flex-col gap-1">
                   <span className={cn("text-[7px] font-bold uppercase", msg.type === 'system' ? 'text-sky-400' : 'text-muted-foreground')}>{msg.user}</span>
@@ -332,7 +356,10 @@ export function ConnectionsDashboard({ onLogAdd, onN8nStatusUpdate }: { onLogAdd
           <div className="space-y-2">
                {flows.map((flow) => (
                  <div key={flow.id} className="p-3 bg-black/40 border border-white/5 rounded-xl flex items-center justify-between">
-                    <span className="text-[9px] font-code text-muted-foreground uppercase truncate pr-2">{flow.name}</span>
+                    <div className="flex flex-col gap-0.5 min-w-0">
+                       <span className="text-[9px] font-code text-foreground/80 uppercase truncate pr-2">{flow.name}</span>
+                       <span className="text-[6px] text-muted-foreground uppercase tracking-widest">{flow.status ? 'ACTIVE' : 'PAUSED'}</span>
+                    </div>
                     <Switch checked={flow.status} onCheckedChange={() => toggleFlow(flow.id)} className="scale-75 shrink-0" />
                  </div>
                ))}
@@ -347,7 +374,22 @@ export function ConnectionsDashboard({ onLogAdd, onN8nStatusUpdate }: { onLogAdd
                   <Play className="size-6 fill-white text-white" />
                 </div>
              </div>
-             <div className="text-[10px] font-bold uppercase truncate text-foreground/80 tracking-widest text-center">Ambient_Cyberpunk_Music</div>
+             <div className="space-y-1">
+               <div className="text-[10px] font-bold uppercase truncate text-foreground/80 tracking-widest text-center">Ambient_Cyberpunk_Music</div>
+               <div className="flex items-center justify-center gap-2">
+                 <div className="size-1.5 rounded-full bg-red-600 animate-pulse" />
+                 <span className="text-[7px] text-red-600 font-bold uppercase tracking-widest">● LIVE</span>
+                 <span className="text-[7px] text-muted-foreground uppercase tracking-widest">2.4K WATCHING</span>
+               </div>
+             </div>
+             <div className="grid grid-cols-2 gap-2 mt-4">
+                {[1, 2].map(i => (
+                  <div key={i} className="aspect-video bg-white/5 rounded-lg border border-white/5 overflow-hidden relative">
+                    <div className="absolute inset-0 bg-[url('https://picsum.photos/seed/yt2/200/120')] bg-cover opacity-20" />
+                    <div className="absolute bottom-1 right-1 text-[6px] bg-black/60 px-1 rounded text-white font-code">12:45</div>
+                  </div>
+                ))}
+             </div>
           </div>
         );
       default:
@@ -378,6 +420,19 @@ export function ConnectionsDashboard({ onLogAdd, onN8nStatusUpdate }: { onLogAdd
             <Power className="size-3 mr-2" /> Abortar_Flujos
           </Button>
         );
+      case 'calendar':
+        return (
+          <Button className="w-full h-8 bg-blue-400/10 border border-blue-400/30 text-blue-400 rounded-xl uppercase font-bold text-[8px]">
+            <Plus className="size-3 mr-2" /> Agregar Log
+          </Button>
+        );
+      case 'telegram':
+        return (
+          <div className="grid grid-cols-2 gap-2">
+            <Button className="h-8 text-[7px] bg-sky-400/10 border border-sky-400/30 text-sky-400 rounded-xl uppercase font-bold">Reiniciar Puente</Button>
+            <Button className="h-8 text-[7px] bg-red-500/10 border border-red-500/30 text-red-500 rounded-xl uppercase font-bold">Desvincular</Button>
+          </div>
+        );
       default:
         return null;
     }
@@ -397,22 +452,23 @@ export function ConnectionsDashboard({ onLogAdd, onN8nStatusUpdate }: { onLogAdd
   return (
     <div className="w-full h-full overflow-hidden flex flex-col items-center">
       <div className="w-full max-w-[1400px] h-full p-8 flex flex-col gap-6 animate-in fade-in duration-1000">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 flex-1 overflow-hidden pb-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 flex-1 overflow-hidden pb-8">
           {modules.map(mod => (
-            <ConnectionCard 
-              key={mod.id}
-              id={mod.id}
-              title={mod.title}
-              icon={mod.icon}
-              color={mod.color}
-              url={mod.url}
-              isConnected={connectedServices[mod.id]}
-              onConnect={() => handleConnectRequest(mod.id)}
-              onExpand={() => setExpandedModule(mod.id)}
-              footer={getFooter(mod.id)}
-            >
-              {renderContent(mod.id)}
-            </ConnectionCard>
+            <div key={mod.id} className="h-full min-h-0">
+              <ConnectionCard 
+                id={mod.id}
+                title={mod.title}
+                icon={mod.icon}
+                color={mod.color}
+                url={mod.url}
+                isConnected={connectedServices[mod.id]}
+                onConnect={() => handleConnectRequest(mod.id)}
+                onExpand={() => setExpandedModule(mod.id)}
+                footer={getFooter(mod.id)}
+              >
+                {renderContent(mod.id)}
+              </ConnectionCard>
+            </div>
           ))}
         </div>
       </div>
