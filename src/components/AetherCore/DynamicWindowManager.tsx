@@ -2,7 +2,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { X, Calendar, Cloud, Mail, Youtube, CheckCircle2, RefreshCcw, Wifi, Send, Music, Zap, Globe, Map as MapIcon, Loader2 } from "lucide-react";
+import { X, Calendar, Cloud, Mail, Youtube, CheckCircle2, RefreshCcw, Wifi, Zap, Globe, Map as MapIcon, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { SpawnedWindows } from "@/app/page";
@@ -17,7 +17,7 @@ interface WindowProps {
 
 const DynamicWindow = ({ title, icon: Icon, onClose, children, className }: WindowProps) => (
   <div className={cn(
-    "fixed top-24 h-[calc(100vh-180px)] w-[320px] glass-panel border-white/10 bg-black/40 backdrop-blur-[24px] p-5 flex flex-col gap-5 z-50 pointer-events-auto rounded-3xl transition-all duration-700 shadow-[0_0_20px_rgba(0,0,0,0.4),0_0_15px_rgba(181,123,255,0.05)] animate-in fade-in zoom-in-95 ease-[cubic-bezier(0.19,1,0.22,1)]",
+    "fixed top-24 h-[calc(100vh-200px)] w-[320px] glass-panel border-white/10 bg-black/40 backdrop-blur-[24px] p-5 flex flex-col gap-5 z-50 pointer-events-auto rounded-3xl transition-all duration-700 shadow-[0_0_20px_rgba(0,0,0,0.4),0_0_15px_rgba(181,123,255,0.05)] animate-in fade-in zoom-in-95 ease-[cubic-bezier(0.19,1,0.22,1)]",
     className
   )}>
     <div className="flex justify-between items-center border-b border-white/10 pb-4">
@@ -211,9 +211,9 @@ export function DynamicWindowManager({ windows, onClose }: { windows: SpawnedWin
         </div>
       )}
 
-      {/* SPOTIFY PILL - BOTTOM LEFT */}
+      {/* SPOTIFY PILL - BOTTOM LEFT (Ajustado para no cortarse) */}
       {windows.spotify && (
-        <div className="fixed bottom-10 left-[300px] w-[350px] h-[100px] glass-panel border-green-500/30 bg-black/80 backdrop-blur-[24px] p-2 z-[210] pointer-events-auto rounded-full animate-in slide-in-from-left-10 fade-in duration-500 flex items-center shadow-[0_0_30px_rgba(34,197,94,0.15)]">
+        <div className="fixed bottom-36 left-[300px] w-[350px] h-[100px] glass-panel border-green-500/30 bg-black/80 backdrop-blur-[24px] p-2 z-[210] pointer-events-auto rounded-full animate-in slide-in-from-left-10 fade-in duration-500 flex items-center shadow-[0_0_30px_rgba(34,197,94,0.15)]">
            <div className="flex-1 h-full">
               <DelayedIframe 
                 src="https://open.spotify.com/embed/playlist/37i9dQZF1DX4t9Ty0S1mR?utm_source=generator&theme=0" 
@@ -229,7 +229,7 @@ export function DynamicWindowManager({ windows, onClose }: { windows: SpawnedWin
 
       {/* WEB BROWSER - MÁXIMA EXPANSIÓN ALA DERECHA */}
       {windows.browser.active && (
-        <div className="fixed top-24 right-10 w-[700px] h-[calc(100vh-180px)] glass-panel border-white/10 bg-black/40 backdrop-blur-[24px] p-2 z-[180] pointer-events-auto rounded-3xl animate-in slide-in-from-right-20 fade-in duration-700 shadow-[0_0_50px_rgba(0,0,0,0.5)]">
+        <div className="fixed top-24 right-10 w-[700px] h-[calc(100vh-200px)] glass-panel border-white/10 bg-black/40 backdrop-blur-[24px] p-2 z-[180] pointer-events-auto rounded-3xl animate-in slide-in-from-right-20 fade-in duration-700 shadow-[0_0_50px_rgba(0,0,0,0.5)]">
            <div className="h-12 flex items-center justify-between px-6 border-b border-white/5 mb-2">
               <div className="flex items-center gap-4 text-[10px] tracking-widest uppercase text-muted-foreground">
                  <Globe className="size-4 text-primary" />

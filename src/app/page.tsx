@@ -266,7 +266,7 @@ export default function AlterCoreApp() {
       />
 
       <main className={cn(
-        "flex-1 flex flex-col relative z-10 p-4 gap-4 overflow-hidden transition-all duration-700 ease-[cubic-bezier(0.19,1,0.22,1)]",
+        "flex-1 flex flex-col relative z-10 p-4 pb-0 gap-4 overflow-hidden transition-all duration-700 ease-[cubic-bezier(0.19,1,0.22,1)]",
         spawnedWindows.tasks && "pr-[340px]",
         (spawnedWindows.weather || spawnedWindows.map.active) && "pl-[340px]"
       )}>
@@ -290,7 +290,7 @@ export default function AlterCoreApp() {
 
         {/* HUD DE TRANSCRIPCIÓN EFÍMERA GLOBAL */}
         {activePanel === 'voice' && (
-          <div className="absolute inset-x-0 bottom-[160px] pointer-events-none z-[110] flex flex-col justify-end px-8 max-w-4xl mx-auto overflow-visible">
+          <div className="absolute inset-x-0 bottom-[180px] pointer-events-none z-[110] flex flex-col justify-end px-8 max-w-4xl mx-auto overflow-visible">
             <div className="flex flex-col-reverse gap-6 overflow-visible">
               {ephemeralMessages.map((msg) => (
                 <div 
@@ -365,7 +365,7 @@ export default function AlterCoreApp() {
         </div>
 
         {activePanel === 'voice' && (
-          <div className="pb-8 px-4 w-full max-w-3xl mx-auto flex flex-col gap-4 animate-in fade-in slide-in-from-bottom-10 duration-700 relative z-[120]">
+          <div className="pb-12 px-4 w-full max-w-3xl mx-auto flex flex-col gap-4 animate-in fade-in slide-in-from-bottom-10 duration-700 relative z-[120]">
             <CommandInput 
               onCommand={handleCommand} 
               isProcessing={orbState === 'processing'}
