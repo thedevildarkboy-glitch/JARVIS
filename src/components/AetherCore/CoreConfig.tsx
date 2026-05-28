@@ -48,13 +48,9 @@ export function CoreConfig({
   const [neonIntensity, setNeonIntensity] = useState(100);
   const [curvature, setCurvature] = useState(false);
   const [blueLightFilter, setBlueLightFilter] = useState(false);
-  const [glitchDensity, setGlitchDensity] = useState(50);
   const [typingSpeed, setTypingSpeed] = useState(30);
   const [glassOpacity, setGlassOpacity] = useState(60);
   const [fontStyle, setFontStyle] = useState<'cyber' | 'terminal'>('cyber');
-  const [transitionSpeed, setTransitionSpeed] = useState('300');
-  const [particleCount, setParticleCount] = useState(140);
-  const [orbitalSpeed, setOrbitalSpeed] = useState(1);
   const [sidebarWidth, setSidebarWidth] = useState(280);
   
   // Audio States
@@ -65,13 +61,10 @@ export function CoreConfig({
   const [humVolume, setHumVolume] = useState(20);
   const [isRadioFilter, setIsRadioFilter] = useState(false);
   const [isEchoEnabled, setIsEchoEnabled] = useState(false);
-  const [micGain, setMicGain] = useState(100);
-  const [silenceThreshold, setSilenceThreshold] = useState(5);
 
   // System States
   const [historyRetention, setHistoryRetention] = useState('never');
   const [isAutoPurgeActive, setIsAutoPurgeActive] = useState(true);
-  const [timeFormat, setTimeFormat] = useState<'12' | '24'>('24');
   const [showMilliseconds, setShowMilliseconds] = useState(false);
 
   // n8n States
@@ -157,37 +150,33 @@ export function CoreConfig({
     }
   };
 
-  const SectionHeader = ({ icon: Icon, label, code }: { icon: any, label: string, code: string }) => (
+  const SectionHeader = ({ icon: Icon, label }: { icon: any, label: string }) => (
     <div className="flex items-center justify-between border-b border-white/10 pb-4 mb-6">
       <h4 className="text-[10px] font-headline uppercase tracking-[0.5em] text-primary flex items-center gap-3">
         <Icon className="size-4" /> {label}
       </h4>
-      <span className="text-[7px] text-muted-foreground font-code">[{code}]</span>
     </div>
   );
 
   return (
     <div className="w-full h-full flex flex-col gap-6 animate-in fade-in slide-in-from-right-10 duration-500">
-      <div className="flex gap-1 border-b border-white/10 pb-2 overflow-x-auto custom-scrollbar shrink-0">
+      <div className="flex border-b border-white/10 overflow-x-auto custom-scrollbar shrink-0">
         {[
-          { id: 'visual', label: 'Interfaz Visual', icon: Monitor, code: 'VISUAL_ENV_PROPERTIES' },
-          { id: 'audio', label: 'Logística Audio', icon: Volume2, code: 'SYNAPSE_AUDIO_LOGISTICS' },
-          { id: 'system', label: 'Sistema Núcleo', icon: ShieldAlert, code: 'CORE_OPERATING_SYSTEM' },
-          { id: 'automation', label: 'Automatización', icon: Workflow, code: 'N8N_AUTOMATION_NODE' },
+          { id: 'visual', label: 'Interfaz Visual', icon: Monitor },
+          { id: 'audio', label: 'Logística Audio', icon: Volume2 },
+          { id: 'system', label: 'Sistema Núcleo', icon: ShieldAlert },
+          { id: 'automation', label: 'Automatización', icon: Workflow },
         ].map(tab => (
           <button
             key={tab.id}
             onClick={() => setActiveTab(tab.id as any)}
             className={cn(
-              "px-6 py-4 text-[9px] uppercase tracking-[0.4em] font-headline transition-all flex flex-col gap-2 shrink-0 items-start border-r border-white/5",
+              "flex-1 px-4 py-5 text-[9px] uppercase tracking-[0.4em] font-headline transition-all flex items-center justify-center gap-3 shrink-0 border-r border-white/5",
               activeTab === tab.id ? "text-primary bg-primary/5 border-b-2 border-b-primary" : "text-muted-foreground hover:text-foreground"
             )}
           >
-            <div className="flex items-center gap-3">
-              <tab.icon className="size-3.5" />
-              {tab.label}
-            </div>
-            <span className="text-[6px] opacity-40">{tab.code}</span>
+            <tab.icon className="size-3.5" />
+            {tab.label}
           </button>
         ))}
       </div>
@@ -197,7 +186,7 @@ export function CoreConfig({
           {activeTab === 'visual' && (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
               <div className="space-y-10">
-                <SectionHeader icon={Eye} label="Óptica y Luminancia" code="OPTIC_CHANNELS" />
+                <SectionHeader icon={Eye} label="Óptica y Luminancia" />
                 <div className="space-y-8">
                   <div className="space-y-4">
                     <label className="text-[9px] uppercase tracking-widest text-muted-foreground flex justify-between">
@@ -227,17 +216,11 @@ export function CoreConfig({
                   </div>
                 </div>
 
-                <SectionHeader icon={Box} label="Dinámica y Fluidez" code="UI_DYNAMICS" />
+                <SectionHeader icon={Box} label="Dinámica y Fluidez" />
                 <div className="space-y-8">
                   <div className="p-4 glass-panel flex justify-between items-center">
                     <span className="text-[8px] uppercase tracking-widest">Órbitas Partículas</span>
                     <Switch checked={!isParticlesDisabled} onCheckedChange={(v) => setIsParticlesDisabled(!v)} />
-                  </div>
-                  <div className="space-y-4">
-                    <label className="text-[9px] uppercase tracking-widest text-muted-foreground flex justify-between">
-                      Velocidad Orbital <span>{orbitalSpeed}x</span>
-                    </label>
-                    <Slider value={[orbitalSpeed * 10]} max={50} min={1} onValueChange={(v) => setOrbitalSpeed(v[0]/10)} />
                   </div>
                   <div className="space-y-4">
                     <label className="text-[9px] uppercase tracking-widest text-muted-foreground flex justify-between">
@@ -249,7 +232,7 @@ export function CoreConfig({
               </div>
 
               <div className="space-y-10">
-                <SectionHeader icon={Palette} label="Cromatismo y Estética" code="CHROMA_SYNAPSE" />
+                <SectionHeader icon={Palette} label="Cromatismo y Estética" />
                 <div className="grid grid-cols-2 gap-3 mb-8">
                   {[
                     { id: 'default', label: 'Aether Purple', color: 'bg-[#b57bff]' },
@@ -288,7 +271,7 @@ export function CoreConfig({
                   </div>
                 </div>
 
-                <SectionHeader icon={Maximize} label="Geometría y Layout" code="STRUCT_GEOMETRY" />
+                <SectionHeader icon={Maximize} label="Geometría y Layout" />
                 <div className="space-y-6">
                   <div className="space-y-4">
                     <label className="text-[9px] uppercase tracking-widest text-muted-foreground flex justify-between">
@@ -304,7 +287,7 @@ export function CoreConfig({
           {activeTab === 'audio' && (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
               <div className="space-y-10">
-                <SectionHeader icon={Volume1} label="Canales de Salida" code="AUDIO_CHANNELS" />
+                <SectionHeader icon={Volume1} label="Canales de Salida" />
                 <div className="space-y-8">
                   <button 
                     onClick={() => setIsSilent(!isSilent)}
@@ -334,7 +317,6 @@ export function CoreConfig({
                   <div className="p-4 glass-panel flex justify-between items-center">
                     <div className="space-y-1">
                       <span className="text-[8px] uppercase tracking-widest">Filtro Pasabanda Virtual</span>
-                      <p className="text-[6px] text-muted-foreground">VOZ ROBÓTICA ONDA CORTA</p>
                     </div>
                     <Switch checked={isRadioFilter} onCheckedChange={setIsRadioFilter} />
                   </div>
@@ -342,7 +324,7 @@ export function CoreConfig({
               </div>
 
               <div className="space-y-10">
-                <SectionHeader icon={Activity} label="Modulación de Voz" code="TTS_MODULATION" />
+                <SectionHeader icon={Activity} label="Modulación de Voz" />
                 <div className="space-y-8">
                   <div className="space-y-4">
                     <label className="text-[9px] uppercase tracking-widest text-muted-foreground flex justify-between">
@@ -362,12 +344,11 @@ export function CoreConfig({
                   </div>
                 </div>
 
-                <SectionHeader icon={Ear} label="Paisaje Sonoro" code="IMMERSIVE_SOUND" />
+                <SectionHeader icon={Ear} label="Paisaje Sonoro" />
                 <div className="space-y-6">
                   <div className="p-4 glass-panel flex justify-between items-center">
                     <div className="space-y-1">
                       <span className="text-[8px] uppercase tracking-widest">Zumbido Ambiente</span>
-                      <p className="text-[6px] text-muted-foreground">FRECUENCIA BAJA SERVIDOR</p>
                     </div>
                     <Switch checked={isHumEnabled} onCheckedChange={setIsHumEnabled} />
                   </div>
@@ -385,7 +366,7 @@ export function CoreConfig({
           {activeTab === 'system' && (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
               <div className="space-y-10">
-                <SectionHeader icon={Lock} label="Permisos y Privacidad" code="SYSTEM_PRIVACY" />
+                <SectionHeader icon={Lock} label="Permisos y Privacidad" />
                 <div className="space-y-4">
                    <div className="p-4 glass-panel flex justify-between items-center">
                       <span className="text-[8px] uppercase tracking-widest">Alertas Escritorio</span>
@@ -401,7 +382,7 @@ export function CoreConfig({
                    </div>
                 </div>
 
-                <SectionHeader icon={HardDrive} label="Gestión de Memoria" code="RAM_DATA_MGMT" />
+                <SectionHeader icon={HardDrive} label="Gestión de Memoria" />
                 <div className="space-y-6">
                   <div className="space-y-4">
                     <label className="text-[9px] uppercase tracking-widest text-muted-foreground">Persistencia Historial</label>
@@ -419,7 +400,6 @@ export function CoreConfig({
                   <div className="p-4 glass-panel flex justify-between items-center">
                     <div className="space-y-1">
                       <span className="text-[8px] uppercase tracking-widest">Auto-limpieza RAM</span>
-                      <p className="text-[6px] text-muted-foreground">PURGA A LOS 150MB</p>
                     </div>
                     <Switch checked={isAutoPurgeActive} onCheckedChange={setIsAutoPurgeActive} />
                   </div>
@@ -427,7 +407,7 @@ export function CoreConfig({
               </div>
 
               <div className="space-y-10">
-                <SectionHeader icon={Clock} label="Consola y Tiempo" code="LOG_TIME_OPS" />
+                <SectionHeader icon={Clock} label="Consola y Tiempo" />
                 <div className="space-y-4">
                   <div className="p-4 glass-panel flex justify-between items-center">
                     <span className="text-[8px] uppercase tracking-widest">Métricas en Logs [HH:MM]</span>
@@ -436,10 +416,6 @@ export function CoreConfig({
                   <div className="p-4 glass-panel flex justify-between items-center">
                     <span className="text-[8px] uppercase tracking-widest">Reloj Milisegundos</span>
                     <Switch checked={showMilliseconds} onCheckedChange={setShowMilliseconds} />
-                  </div>
-                  <div className="grid grid-cols-2 gap-4">
-                    <button onClick={() => setTimeFormat('12')} className={cn("py-3 border text-[8px] uppercase tracking-widest", timeFormat === '12' ? "border-primary bg-primary/10" : "border-white/5")}>12H (AM/PM)</button>
-                    <button onClick={() => setTimeFormat('24')} className={cn("py-3 border text-[8px] uppercase tracking-widest", timeFormat === '24' ? "border-primary bg-primary/10" : "border-white/5")}>24H (MILITAR)</button>
                   </div>
                 </div>
 
@@ -458,7 +434,7 @@ export function CoreConfig({
           {activeTab === 'automation' && (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
               <div className="space-y-10">
-                <SectionHeader icon={Globe} label="Enlace Primario n8n" code="N8N_CORE_LINK" />
+                <SectionHeader icon={Globe} label="Enlace Primario n8n" />
                 <div className="p-6 glass-panel border-white/5 space-y-6">
                   <div className="space-y-4">
                     <div className="space-y-2">
@@ -480,7 +456,7 @@ export function CoreConfig({
                   </div>
                 </div>
 
-                <SectionHeader icon={RefreshCcw} label="Sincronización Feeds" code="DATA_FEED_SYNC" />
+                <SectionHeader icon={RefreshCcw} label="Sincronización Feeds" />
                 <div className="grid grid-cols-1 gap-2">
                    {[
                      { label: 'Canal Sink Gmail', icon: MessageSquare, active: true },
@@ -499,7 +475,7 @@ export function CoreConfig({
               </div>
 
               <div className="space-y-10">
-                <SectionHeader icon={ShieldCheck} label="Seguridad y Rutas" code="SEC_ROUTING" />
+                <SectionHeader icon={ShieldCheck} label="Seguridad y Rutas" />
                 <div className="space-y-6">
                    <div className="space-y-4">
                       <label className="text-[9px] uppercase tracking-widest text-muted-foreground">Ruta LLM Emergencia</label>
