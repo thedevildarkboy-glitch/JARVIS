@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
@@ -24,10 +25,9 @@ export default function AlterCoreApp() {
   const [activePanel, setActivePanel] = useState<PanelType>('voice');
   const [orbState, setOrbState] = useState<OrbState>("idle");
   const [logs, setLogs] = useState<any[]>([
-    { timestamp: "10:24:01", message: "Núcleo neural iniciado correctamente", type: "success" },
-    { timestamp: "10:25:33", message: "Advertencia: Latencia detectada en nodo n8n", type: "warn" },
-    { timestamp: "10:26:12", message: "Falla en protocolo de encriptación secundario", type: "error" },
-    { timestamp: "10:27:00", message: "Conexión SSL interrumpida en vector 0x44", type: "error" },
+    { timestamp: new Date().toLocaleTimeString('en-GB', { hour12: false }), message: "NÚCLEO NEURAL INICIADO CORRECTAMENTE", type: "success" },
+    { timestamp: new Date().toLocaleTimeString('en-GB', { hour12: false }), message: "ADVERTENCIA: LATENCIA DETECTADA EN NODO N8N", type: "warn" },
+    { timestamp: new Date().toLocaleTimeString('en-GB', { hour12: false }), message: "FALLA EN PROTOCOLO DE ENCRIPTACIÓN SECUNDARIO", type: "error" },
   ]);
   const [theme, setTheme] = useState("default");
   
@@ -48,7 +48,15 @@ export default function AlterCoreApp() {
 
   const { battery, ping, fps } = useTelemetry();
 
-  // Calcular incidencias dinámicamente
+  const addLog = (message: string, type: string) => {
+    const newLog = {
+      timestamp: new Date().toLocaleTimeString('en-GB', { hour12: false }),
+      message: message.toUpperCase(),
+      type: type
+    };
+    setLogs(prev => [...prev, newLog]);
+  };
+
   const errorCount = useMemo(() => {
     return logs.filter(log => log.type === 'error').length;
   }, [logs]);
@@ -84,12 +92,16 @@ export default function AlterCoreApp() {
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.pitch = voicePitch;
     utterance.lang = 'es-ES';
-    utterance.onstart = () => setOrbState("processing");
+    utterance.onstart = () => {
+      setOrbState("processing");
+      addLog(text, "ai");
+    };
     utterance.onend = () => setOrbState("idle");
     window.speechSynthesis.speak(utterance);
   };
 
   const handleCommand = async (command: string) => {
+    addLog(command, "user");
     setOrbState("processing");
     try {
       const interpretation = await aiCommandInterpretation({ command });
@@ -97,17 +109,20 @@ export default function AlterCoreApp() {
         const panel = interpretation.panelName === 'status' ? 'connections' : interpretation.panelName;
         setActivePanel(panel as PanelType);
         setOrbState("idle");
+        addLog(`NAVEGANDO A: ${panel.toUpperCase()}`, "success");
       } else if (interpretation.action === 'inform' && interpretation.response) {
         speak(interpretation.response);
       }
     } catch (error) {
       setOrbState("idle");
+      addLog("FALLA EN INTERPRETACIÓN DE COMANDO", "error");
     }
   };
 
   const handleSilence = () => {
     speak("No se ha escuchado nada. El núcleo vuelve a estado de reposo.");
     setOrbState("idle");
+    addLog("CIERRE DE CANAL POR SILENCIO", "warn");
   };
 
   const handleIssuesClick = () => {
@@ -115,13 +130,15 @@ export default function AlterCoreApp() {
   };
 
   const handleVpnToggle = () => {
-    setIsVpnActive(!isVpnActive);
+    const newState = !isVpnActive;
+    setIsVpnActive(newState);
+    addLog(newState ? "TÚNEL VPN ESTABLECIDO" : "TÚNEL VPN DESCONECTADO", newState ? "success" : "warn");
     toast({
-      title: !isVpnActive ? "VPN_ACTIVADA" : "VPN_DESACTIVADA",
-      description: !isVpnActive 
+      title: newState ? "VPN_ACTIVADA" : "VPN_DESACTIVADA",
+      description: newState 
         ? "Protocolo de túnel seguro establecido correctamente." 
         : "Advertencia: Conexión expuesta a nodos externos.",
-      variant: !isVpnActive ? "default" : "destructive",
+      variant: newState ? "default" : "destructive",
     });
   };
 

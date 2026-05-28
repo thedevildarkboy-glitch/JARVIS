@@ -1,14 +1,15 @@
+
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { Search, Filter, Trash2, Download, RefreshCcw } from "lucide-react";
+import { Search, Filter, Trash2, Download, RefreshCcw, User, Bot, CheckCircle, AlertTriangle, ShieldAlert } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 
 interface LogEntry {
   timestamp: string;
   message: string;
-  type: "info" | "warn" | "error" | "success";
+  type: "info" | "warn" | "error" | "success" | "user" | "ai";
 }
 
 interface SystemLogsProps {
@@ -59,10 +60,21 @@ export function SystemLogs({ logs: initialLogs, onClearLogs }: SystemLogsProps) 
     }
   };
 
+  const getLogIcon = (type: string) => {
+    switch (type) {
+      case 'user': return <User className="size-3" />;
+      case 'ai': return <Bot className="size-3" />;
+      case 'success': return <CheckCircle className="size-3" />;
+      case 'warn': return <AlertTriangle className="size-3" />;
+      case 'error': return <ShieldAlert className="size-3" />;
+      default: return <RefreshCcw className="size-3" />;
+    }
+  };
+
   return (
     <div className="w-full h-full p-6 font-code text-[11px] leading-relaxed overflow-hidden flex flex-col gap-6">
       {/* HEADER DE CONTROL */}
-      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border-b border-primary/20 pb-6">
+      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border-b border-white/10 pb-6">
         <div className="flex items-center gap-3">
           <div className="relative flex items-center justify-center">
              <div className="w-3 h-3 rounded-full bg-primary animate-pulse blur-[2px]" />
@@ -91,15 +103,16 @@ export function SystemLogs({ logs: initialLogs, onClearLogs }: SystemLogsProps) 
           <div className="relative group">
             <Filter className="absolute left-3 top-1/2 -translate-y-1/2 size-3 text-primary/40 pointer-events-none" />
             <select 
-              className="appearance-none bg-black/40 border border-white/5 rounded-sm pl-9 pr-8 py-2 text-[9px] uppercase tracking-wider outline-none cursor-pointer focus:border-primary/40 glass-panel text-foreground/80"
+              className="appearance-none bg-black/60 backdrop-blur-md border border-white/10 rounded-sm pl-9 pr-8 py-2 text-[9px] uppercase tracking-wider outline-none cursor-pointer focus:border-primary/40 glass-panel text-foreground/80 hover:bg-black/80 transition-all"
               value={filterType}
               onChange={(e) => setFilterType(e.target.value)}
             >
-              <option value="all">TODOS</option>
-              <option value="info">INFO</option>
-              <option value="success">SUCCESS</option>
-              <option value="warn">WARN</option>
-              <option value="error">ERROR</option>
+              <option value="all" className="bg-background">TODOS</option>
+              <option value="user" className="bg-background">USUARIO</option>
+              <option value="ai" className="bg-background">IA</option>
+              <option value="success" className="bg-background">SUCCESS</option>
+              <option value="warn" className="bg-background">WARN</option>
+              <option value="error" className="bg-background">ERROR</option>
             </select>
           </div>
 
@@ -128,17 +141,26 @@ export function SystemLogs({ logs: initialLogs, onClearLogs }: SystemLogsProps) 
         {filteredLogs.map((log, i) => (
           <div 
             key={i} 
-            className="flex gap-4 group hover:bg-white/[0.03] p-2 rounded-sm transition-all border-l border-transparent hover:border-primary/20 animate-in fade-in slide-in-from-left-2 duration-300"
+            className={cn(
+              "flex gap-4 group hover:bg-white/[0.03] p-2 rounded-sm transition-all border-l-2 border-transparent animate-in fade-in slide-in-from-left-2 duration-300",
+              log.type === 'error' ? 'hover:border-destructive/40' : 
+              log.type === 'warn' ? 'hover:border-yellow-500/40' : 
+              log.type === 'success' ? 'hover:border-secondary/40' : 
+              log.type === 'ai' ? 'hover:border-blue-400/40' : 'hover:border-white/20'
+            )}
           >
             <span className="text-muted-foreground/30 whitespace-nowrap font-code text-[9px] min-w-[70px]">[{log.timestamp}]</span>
             <div className="flex items-center gap-3 flex-1">
               <span className={cn(
-                "px-1.5 py-0.5 rounded-[2px] text-[7px] font-bold uppercase tracking-widest min-w-[60px] text-center border",
+                "px-1.5 py-0.5 rounded-[2px] text-[7px] font-bold uppercase tracking-widest min-w-[70px] flex items-center justify-center gap-1.5 border",
                 log.type === 'error' ? 'bg-destructive/10 text-destructive border-destructive/20' : 
                 log.type === 'warn' ? 'bg-yellow-500/10 text-yellow-500 border-yellow-500/20' : 
                 log.type === 'success' ? 'bg-secondary/10 text-secondary border-secondary/20' : 
+                log.type === 'user' ? 'bg-white/5 text-white border-white/10' :
+                log.type === 'ai' ? 'bg-blue-500/10 text-blue-400 border-blue-400/20' :
                 'bg-primary/10 text-primary border-primary/20'
               )}>
+                {getLogIcon(log.type)}
                 {log.type}
               </span>
               <span className={cn(
@@ -146,9 +168,11 @@ export function SystemLogs({ logs: initialLogs, onClearLogs }: SystemLogsProps) 
                 log.type === 'error' ? 'text-destructive/90' : 
                 log.type === 'warn' ? 'text-yellow-400/90' : 
                 log.type === 'success' ? 'text-secondary/90' : 
+                log.type === 'user' ? 'text-white/90' :
+                log.type === 'ai' ? 'text-blue-400/90' :
                 'text-foreground/70'
               )}>
-                {log.message.toUpperCase()}
+                {log.message}
               </span>
             </div>
           </div>
