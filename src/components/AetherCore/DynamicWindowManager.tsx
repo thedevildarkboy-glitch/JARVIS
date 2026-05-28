@@ -132,7 +132,7 @@ export function DynamicWindowManager({ windows, onClose, updateWindowState }: { 
           onMaximize={() => handleMaximize('calendar')}
           onOpacityChange={(v) => handleOpacityChange('calendar', v)}
           config={windows.calendar}
-          className="left-8 w-[420px] h-[75vh]"
+          className="left-[320px] w-[420px] h-[75vh]"
         >
           <div className="flex-1 flex flex-col gap-4">
              <div className="flex-1 glass-panel border-white/5 bg-black/40 rounded-[24px] p-6">
@@ -170,7 +170,7 @@ export function DynamicWindowManager({ windows, onClose, updateWindowState }: { 
           onOpacityChange={(v) => handleOpacityChange('gmail', v)}
           config={windows.gmail}
           className={cn(
-            "left-1/2 -translate-x-1/2",
+            "left-[calc(50%+140px)] -translate-x-1/2",
             !windows.gmail.isMaximized && "w-[750px] aspect-[16/10] h-auto"
           )}
         >
@@ -210,7 +210,7 @@ export function DynamicWindowManager({ windows, onClose, updateWindowState }: { 
           onOpacityChange={(v) => handleOpacityChange('map', v)}
           config={windows.map}
           className={cn(
-            "left-1/2 -translate-x-1/2",
+            "left-[calc(50%+140px)] -translate-x-1/2",
             !windows.map.isMaximized && "w-[850px] h-[520px]"
           )}
         >
@@ -240,7 +240,7 @@ export function DynamicWindowManager({ windows, onClose, updateWindowState }: { 
           onOpacityChange={(v) => handleOpacityChange('youtube', v)}
           config={windows.youtube}
           className={cn(
-            "left-1/2 -translate-x-1/2",
+            "left-[calc(50%+140px)] -translate-x-1/2",
             !windows.youtube.isMaximized && "w-[800px] aspect-video h-auto"
           )}
         >
@@ -343,7 +343,7 @@ export function DynamicWindowManager({ windows, onClose, updateWindowState }: { 
 
       {/* MODAL PROCESOS - TOP */}
       {windows.process.active && (
-        <div className="fixed top-24 left-1/2 -translate-x-1/2 w-[440px] glass-panel border-primary/30 bg-black/70 backdrop-blur-[32px] p-8 z-[250] pointer-events-auto rounded-[32px] animate-in slide-in-from-top-10 fade-in duration-500 shadow-[0_0_30px_hsla(var(--primary),0.2)]">
+        <div className="fixed top-24 left-[calc(50%+140px)] -translate-x-1/2 w-[440px] glass-panel border-primary/30 bg-black/70 backdrop-blur-[32px] p-8 z-[250] pointer-events-auto rounded-[32px] animate-in slide-in-from-top-10 fade-in duration-500 shadow-[0_0_30px_hsla(var(--primary),0.2)]">
            <div className="flex justify-between items-center mb-6">
               <div className="flex items-center gap-3 text-[10px] font-headline tracking-[0.5em] text-primary uppercase">
                 <Zap className="size-4" /> Espejo de Procesos_Node
