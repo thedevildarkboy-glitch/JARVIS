@@ -22,7 +22,7 @@ import { useToast } from "@/hooks/use-toast";
  */
 const ALTERCORE_ENV = {
   MODO_LOCAL: false, 
-  N8N_CORE_URL: "https://n8n.instance.com/webhook/altercore"
+  N8N_CORE_URL: "http://localhost:5678/rest/oauth2-auth/callback"
 };
 
 // ==========================================
@@ -298,43 +298,52 @@ export default function AlterCoreApp() {
         setOrbState("idle");
         return;
 
-      case 'YOUTUBE_PLAY':
+      case 'YOUTUBE_PLAY': {
         const ytPlayUrl = `https://www.youtube.com/embed?autoplay=1&listType=search&list=${encodeURIComponent(verificado.parametroExtraido)}`;
         setSpawnedWindows(p => ({...p, youtube: { ...p.youtube, active: true, url: ytPlayUrl }}));
         setOrbState("idle");
         return;
+      }
 
-      case 'YOUTUBE_OPEN':
-        setSpawnedWindows(p => ({...p, youtube: { ...p.youtube, active: true, url: "https://www.youtube.com" }}));
+      case 'YOUTUBE_OPEN': {
+        setSpawnedWindows(p => ({...p, youtube: { ...p.youtube, active: true, url: "https://www.youtube.com/tv" }}));
         setOrbState("idle");
         return;
+      }
 
-      case 'SPOTIFY_PLAY':
+      case 'SPOTIFY_PLAY': {
         const spotPlayUrl = `https://open.spotify.com/embed/search/${encodeURIComponent(verificado.parametroExtraido)}?utm_source=generator&theme=0`;
         setSpawnedWindows(p => ({...p, spotify: { ...p.spotify, active: true, url: spotPlayUrl }}));
         setOrbState("idle");
         return;
+      }
 
-      case 'SPOTIFY_OPEN':
-        setSpawnedWindows(p => ({...p, spotify: { ...p.spotify, active: true, url: "https://open.spotify.com" }}));
+      case 'SPOTIFY_OPEN': {
+        setSpawnedWindows(p => ({...p, spotify: { ...p.spotify, active: true, url: "https://open.spotify.com/embed/playlist/37i9dQZF1DX10zK7uUKvUz" }}));
         setOrbState("idle");
         return;
+      }
 
-      case 'BROWSER_NAVIGATE':
-        const webUrl = verificado.parametroExtraido ? `https://duckduckgo.com/?q=${encodeURIComponent(verificado.parametroExtraido)}` : "https://duckduckgo.com";
+      case 'BROWSER_NAVIGATE': {
+        const webUrl = verificado.parametroExtraido 
+          ? `https://www.bing.com/search?q=${encodeURIComponent(verificado.parametroExtraido)}` 
+          : "https://www.bing.com";
         setSpawnedWindows(p => ({...p, browser: { ...p.browser, active: true, url: webUrl }}));
         setOrbState("idle");
         return;
+      }
 
-      case 'MAP_TACTICAL':
+      case 'MAP_TACTICAL': {
         setSpawnedWindows(p => ({...p, map: { ...p.map, active: true, query: verificado.parametroExtraido }}));
         setOrbState("idle");
         return;
+      }
 
-      case 'GMAIL_OPEN':
-        setSpawnedWindows(p => ({...p, gmail: { ...p.gmail, active: true, url: "https://mail.google.com" }}));
+      case 'GMAIL_OPEN': {
+        setSpawnedWindows(p => ({...p, gmail: { ...p.gmail, active: true, url: "https://mail.google.com/mail/mu/mp/" }}));
         setOrbState("idle");
         return;
+      }
     }
 
     // INTENTO DE COMUNICACIÓN CON N8N LOCAL (OLLAMA)

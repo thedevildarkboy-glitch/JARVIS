@@ -25,10 +25,10 @@ import {
  * Sustituir los valores de abajo con tus datos de Google Cloud Console y n8n.
  */
 const AUTH_CONFIG = {
-  GOOGLE_CLIENT_ID: "REEMPLAZAR_CON_TU_CLIENT_ID.apps.googleusercontent.com",
+  GOOGLE_CLIENT_ID: "869874805890-mnl0hh5a51sp2dbb6pq45kterk6vuqto.apps.googleusercontent.com",
   SPOTIFY_CLIENT_ID: "REEMPLAZAR_CON_TU_SPOTIFY_CLIENT_ID",
-  N8N_CALLBACK_URL: "https://TU_DOMINIO_N8N.com/webhook/google/callback",
-  SPOTIFY_CALLBACK_URL: "https://TU_DOMINIO_N8N.com/webhook/spotify/callback",
+  N8N_CALLBACK_URL: "https://kerri41.app.n8n.cloud/workflow/9CnSP5hDbiwsiTRP",
+  SPOTIFY_CALLBACK_URL: "http://localhost:5678/rest/oauth2-auth/callback",
 };
 
 interface ConnectionCardProps {
