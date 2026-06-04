@@ -25,8 +25,10 @@ import {
  * Sustituir los valores de abajo con tus datos de Google Cloud Console y n8n.
  */
 const AUTH_CONFIG = {
+  // CLIENT_ID de Google real para evitar Error 400
   GOOGLE_CLIENT_ID: "869874805890-mnl0hh5a51sp2dbb6pq45kterk6vuqto.apps.googleusercontent.com",
   SPOTIFY_CLIENT_ID: "REEMPLAZAR_CON_TU_SPOTIFY_CLIENT_ID",
+  // URI de redirección exacta que debe coincidir en la Consola de Google Cloud
   N8N_CALLBACK_URL: "https://kerri41.app.n8n.cloud/workflow/9CnSP5hDbiwsiTRP",
   SPOTIFY_CALLBACK_URL: "http://localhost:5678/rest/oauth2-auth/callback",
 };
@@ -45,10 +47,10 @@ interface ConnectionCardProps {
 const ConnectionCard = ({ id, title, icon: Icon, color, isConnected, onConnect, onDisconnect, children }: ConnectionCardProps) => {
   return (
     <div className={cn(
-      "glass-panel flex flex-col border border-white/10 transition-all duration-700 group relative overflow-hidden rounded-[24px] bg-[#0A0618]/45 backdrop-blur-[14px] h-[300px]",
+      "glass-panel flex flex-col border border-white/10 transition-all duration-700 group relative overflow-hidden rounded-[24px] bg-[#0A0618]/45 backdrop-blur-[14px] h-[280px]",
       isConnected ? "opacity-100" : "opacity-90"
     )}>
-      {/* INDICADOR LED PERIMETRAL */}
+      {/* INDICADOR LED PERIMETRAL - SIN PARPADEO */}
       <div className={cn(
         "absolute inset-x-0 top-0 h-[2px] transition-all duration-500 z-20",
         isConnected ? "bg-secondary shadow-[0_0_15px_hsla(190,100%,50%,0.8)]" : "bg-red-500/20"
@@ -61,7 +63,7 @@ const ConnectionCard = ({ id, title, icon: Icon, color, isConnected, onConnect, 
             <Icon className="size-3.5 shrink-0" /> {title}
           </h3>
           <div className="flex items-center gap-1.5">
-            <div className={cn("size-1 rounded-full", isConnected ? "bg-secondary animate-pulse" : "bg-red-500/40")} />
+            <div className={cn("size-1 rounded-full", isConnected ? "bg-secondary" : "bg-red-500/40")} />
             <span className="text-[6px] uppercase tracking-widest text-muted-foreground/40 font-code">
               {isConnected ? "NODO_ACTIVO" : "REQUIERE_ACCESO"}
             </span>
@@ -96,7 +98,7 @@ const ConnectionCard = ({ id, title, icon: Icon, color, isConnected, onConnect, 
         {!isConnected && (
           <div className="absolute inset-0 flex items-center justify-center p-6 text-center bg-black/20 z-10">
             <div className="space-y-2">
-              <Lock className="size-6 mx-auto text-primary/30 animate-pulse" />
+              <Lock className="size-6 mx-auto text-primary/30" />
               <p className="text-[7px] uppercase tracking-[0.4em] text-primary/60 font-headline leading-relaxed">
                 AUTENTICACIÓN_PENDIENTE<br/>ACCESO_RESTRINGIDO
               </p>
@@ -154,7 +156,7 @@ export function ConnectionsDashboard({ onLogAdd, onN8nStatusUpdate }: { onLogAdd
         return;
       }
 
-      // CONSTRUCCIÓN BLINDADA CON URLSearchParams
+      // CONSTRUCCIÓN BLINDADA CON URLSearchParams (Anti-Error 400)
       const params = new URLSearchParams({
         client_id: AUTH_CONFIG.GOOGLE_CLIENT_ID,
         redirect_uri: AUTH_CONFIG.N8N_CALLBACK_URL,
@@ -236,8 +238,8 @@ export function ConnectionsDashboard({ onLogAdd, onN8nStatusUpdate }: { onLogAdd
 
   return (
     <div className="w-full h-full overflow-hidden flex flex-col items-center">
-      <div className="w-full max-w-7xl h-full pt-2 pb-6 px-6 flex flex-col justify-center">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-10 gap-y-4">
+      <div className="w-full max-w-7xl h-full pt-4 pb-8 px-6 flex flex-col justify-center">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-12 gap-y-6">
           
           <ConnectionCard 
             id="gmail" title="GMAIL" icon={Mail} color="primary"
@@ -270,7 +272,7 @@ export function ConnectionsDashboard({ onLogAdd, onN8nStatusUpdate }: { onLogAdd
           >
             <div className="flex flex-col gap-3 py-1 items-center text-center">
               <div className="size-14 bg-green-500/10 border border-green-500/20 rounded-xl flex items-center justify-center relative overflow-hidden">
-                <Music className="text-green-500 size-6 animate-pulse" />
+                <Music className="text-green-500 size-6" />
               </div>
               <div className="space-y-0.5">
                 <div className="text-[9px] font-bold uppercase tracking-[0.2em]">Cyber_Pulse_Waves</div>
@@ -332,7 +334,7 @@ export function ConnectionsDashboard({ onLogAdd, onN8nStatusUpdate }: { onLogAdd
               ].map((flow, i) => (
                 <div key={i} className="p-2 bg-black/40 border border-white/5 rounded-lg flex items-center justify-between">
                   <span className="text-[7px] font-code text-foreground/80 uppercase truncate">{flow.name}</span>
-                  <div className={cn("size-1.5 rounded-full", flow.status ? "bg-secondary animate-pulse" : "bg-muted")} />
+                  <div className={cn("size-1.5 rounded-full", flow.status ? "bg-secondary" : "bg-muted")} />
                 </div>
               ))}
             </div>
@@ -364,14 +366,14 @@ export function ConnectionsDashboard({ onLogAdd, onN8nStatusUpdate }: { onLogAdd
         </div>
       </div>
 
-      {/* MODAL DE AUTENTICACIÓN REAL */}
+      {/* MODAL DE AUTENTICACIÓN REAL - SIN PARPADEOS */}
       <Dialog open={!!authService} onOpenChange={() => !isAuthProcessing && setAuthService(null)}>
         <DialogContent className="max-w-md glass-panel border-white/10 bg-[#0A0618]/98 text-foreground rounded-[32px] p-8 shadow-2xl overflow-hidden">
           <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-primary to-transparent" />
           
           <DialogHeader className="items-center text-center space-y-4">
             <div className="size-20 rounded-[24px] bg-primary/10 border border-primary/20 flex items-center justify-center shadow-[0_0_20px_hsla(var(--primary),0.2)]">
-               <ShieldCheck className="size-8 text-primary animate-pulse" />
+               <ShieldCheck className="size-8 text-primary" />
             </div>
             <DialogTitle className="text-xl tracking-[0.4em] font-headline uppercase text-primary">Protocolo_Enlace</DialogTitle>
           </DialogHeader>
